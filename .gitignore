@@ -3,7 +3,10 @@ dist
 .DS_Store
 *.local
 
-# Secrets & data (client/.env, server/.env, server/data)
+# Secrets (client/.env, server/.env)
 .env
-data/
+
+# Applicants' data — only the server's data folder.
+# (Not a bare "data/": that would also hide client/src/data, the site's content.)
+/server/data/
 db.json
