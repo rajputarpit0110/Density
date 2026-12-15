@@ -1,0 +1,256 @@
+import { Link } from "react-router-dom";
+import { ArrowUpRight, BookOpen, Check, Hammer, Sprout, Users } from "lucide-react";
+import useDocumentMeta from "../hooks/useDocumentMeta";
+import PageHero from "../components/PageHero";
+import ApplyButton from "../components/ApplyButton";
+import Button from "../components/Button";
+import CTASection from "../components/CTASection";
+import SectionHeading, { Eyebrow } from "../components/SectionHeading";
+import ScrollReveal from "../components/ScrollReveal";
+import AnimatedText from "../components/AnimatedText";
+import { internshipDomains, culturePoints, whoCanApply, applySteps } from "../data/content";
+import { careerFaqs } from "../data/faqs";
+import FAQ from "../components/FAQ";
+import MobileApplyBar from "../components/MobileApplyBar";
+
+const pillars = [
+  { icon: BookOpen, word: "Learn", text: "Hands-on, project-first learning", tone: "bg-mint text-ink" },
+  { icon: Hammer, word: "Build", text: "Contribute to real work", tone: "bg-surface text-ivory" },
+  { icon: Users, word: "Collaborate", text: "Grow with a supportive team", tone: "bg-surface text-ivory" },
+  { icon: Sprout, word: "Grow", text: "Skills, confidence & portfolio", tone: "bg-cobalt text-white" },
+];
+
+const groupTone = {
+  Engineering: "text-cobalt",
+  AI: "text-[#6b8f1f]",
+  Design: "text-[#c2410c]",
+  Creative: "text-[#be185d]",
+  Growth: "text-graphite",
+};
+
+function HeroAside() {
+  return (
+    <div className="grid grid-cols-2 gap-3" aria-label="Learn, build, collaborate, grow">
+      {pillars.map(({ icon: Icon, word, text, tone }, i) => (
+        <div key={word} className={`flex aspect-[1/0.82] flex-col justify-between rounded-[1.5rem] p-4 sm:aspect-square sm:p-6 ${tone} ${i % 2 === 1 ? "sm:translate-y-6" : ""}`}>
+          <Icon className="size-6" aria-hidden="true" />
+          <div>
+            <p className="font-display text-[clamp(1.05rem,5.2vw,1.25rem)] font-semibold tracking-tight sm:text-3xl">{word}</p>
+            <p className="mt-1 text-xs opacity-75 sm:text-sm">{text}</p>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export default function Careers() {
+  useDocumentMeta({
+    title: "Careers & Internships",
+    description: "Students, freshers and aspiring professionals — apply for an instant internship in web, mobile, design, video, AI & automation, marketing or business development.",
+    path: "/careers",
+  });
+
+  return (
+    <>
+      <PageHero
+        eyebrow="Careers & Internships"
+        lines={["Don't Just Look for", "Experience.", [{ text: "Build It With " }, { text: "Us.", className: "text-mint" }]]}
+        intro="We believe in people who are curious, creative, and ready to build something meaningful. Start your journey with us and turn your skills into real-world experience."
+        aside={<HeroAside />}
+      >
+        <div className="flex flex-wrap items-start gap-3">
+          <ApplyButton />
+          <Button href="#internships" variant="outline" size="lg">Explore Opportunities</Button>
+        </div>
+      </PageHero>
+
+      {/* Instant internship */}
+      <section id="internships" className="on-light relative scroll-mt-0 bg-ivory py-16 text-ink sm:py-32" aria-labelledby="internship-title">
+        <div className="grid-lines-dark pointer-events-none absolute inset-x-0 top-0 h-96 mask-fade-b" aria-hidden="true" />
+        <div className="container-x relative">
+          <div className="grid gap-10 lg:grid-cols-12 lg:items-end">
+            <SectionHeading
+              id="internship-title"
+              className="lg:col-span-7"
+              tone="light"
+              eyebrow="Instant Internship"
+              title={["Start Your", [{ text: "Internship " }, { text: "Journey.", className: "text-cobalt" }]]}
+            />
+            <ScrollReveal className="lg:col-span-5" y={20}>
+              <p className="text-pretty text-base sm:text-lg leading-relaxed text-graphite">
+                Looking to gain practical experience, work on real projects, and develop industry-relevant skills? Apply to join our team and explore opportunities across technology, design, creative production, and AI.
+              </p>
+            </ScrollReveal>
+          </div>
+
+          <h3 className="sr-only">Internship domains</h3>
+          <ScrollReveal as="ul" selector=":scope > li" y={30} stagger={0.04} className="mt-10 grid gap-3 sm:mt-16 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {internshipDomains.map((d, i) => (
+              <li key={d.title} className="group relative flex flex-col overflow-hidden rounded-2xl border border-ink/10 bg-white p-5 transition-colors duration-500 sm:p-6 hover:border-ink hover:bg-ink hover:text-ivory">
+                <div className="flex items-center justify-between">
+                  <span className={`text-[0.7rem] font-semibold uppercase tracking-[0.18em] transition-colors group-hover:text-mint ${groupTone[d.group]}`}>{d.group}</span>
+                  <span className="text-xs tabular-nums text-graphite transition-colors group-hover:text-slate">{String(i + 1).padStart(2, "0")}</span>
+                </div>
+                <p className="mt-5 font-display text-xl font-semibold leading-tight tracking-tight sm:mt-8">{d.title}</p>
+                <p className="mt-5 text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-graphite transition-colors group-hover:text-slate">What you'll explore</p>
+                <ul className="mt-2 flex flex-wrap gap-1.5">
+                  {d.learn.map((l) => (
+                    <li key={l} className="rounded-full bg-paper px-2.5 py-1 text-xs font-medium text-ink transition-colors group-hover:bg-white/10 group-hover:text-ivory">{l}</li>
+                  ))}
+                </ul>
+                <Link
+                  to={`/careers/apply?domain=${encodeURIComponent(d.title)}`}
+                  className="mt-auto inline-flex items-center gap-1.5 self-start pt-5 text-sm font-semibold text-cobalt transition-colors after:absolute after:inset-0 group-hover:text-mint"
+                  aria-label={`Apply for ${d.title}`}
+                >
+                  Apply <ArrowUpRight className="size-4" aria-hidden="true" />
+                </Link>
+              </li>
+            ))}
+            <li className="flex flex-col justify-between rounded-2xl bg-cobalt p-6 text-white sm:col-span-2 lg:col-span-1">
+              <span className="text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-white/75">Your domain here?</span>
+              <p className="mt-8 font-display text-xl font-semibold leading-tight tracking-tight">Tell us what you're great at in the application.</p>
+            </li>
+          </ScrollReveal>
+
+          <ScrollReveal y={40} className="mt-6">
+            <div className="relative overflow-hidden rounded-[1.75rem] bg-ink p-6 text-ivory sm:rounded-[2rem] sm:p-12 lg:p-14">
+              <div className="pointer-events-none absolute -right-24 -top-24 size-80 rounded-full bg-mint/20 blur-3xl" aria-hidden="true" />
+              <div className="relative grid gap-10 lg:grid-cols-12 lg:items-center">
+                <div className="lg:col-span-7">
+                  <p className="text-[0.72rem] font-semibold uppercase tracking-[0.22em] text-mint">Applications open</p>
+                  <p className="mt-4 text-balance font-display text-xl font-semibold leading-tight tracking-tight sm:text-4xl">
+                    Pick the domain that excites you and tell us about yourself.
+                  </p>
+                  <p className="mt-4 max-w-xl leading-relaxed text-slate">
+                    The form takes just a few minutes. A one-time fee for the internship guide & digital learning material completes your submission, and our team reviews every application.
+                  </p>
+                </div>
+                <div className="lg:col-span-5 lg:flex lg:justify-end">
+                  <ApplyButton>Apply for Instant Internship</ApplyButton>
+                </div>
+              </div>
+            </div>
+          </ScrollReveal>
+        </div>
+      </section>
+
+      {/* How to apply */}
+      <section className="relative overflow-hidden border-b border-white/[0.07] py-16 sm:py-32" aria-labelledby="apply-steps-title">
+        <div className="pointer-events-none absolute -left-40 top-0 size-[30rem] rounded-full bg-cobalt/15 blur-[120px]" aria-hidden="true" />
+        <div className="container-x relative">
+          <div className="grid items-end gap-8 lg:grid-cols-12">
+            <SectionHeading
+              id="apply-steps-title"
+              className="lg:col-span-8"
+              eyebrow="How to apply"
+              title={["Three Simple Steps", [{ text: "to Get " }, { text: "Started.", className: "text-mint" }]]}
+            />
+            <ScrollReveal className="lg:col-span-4 lg:flex lg:justify-end" y={20}>
+              <ApplyButton size="md" />
+            </ScrollReveal>
+          </div>
+          <ScrollReveal as="ol" selector="li" y={40} stagger={0.1} className="mt-10 grid gap-3 sm:mt-16 sm:gap-4 md:grid-cols-3">
+            {applySteps.map((step, i) => (
+              <li key={step.index} className={`relative flex gap-6 sm:min-h-[260px] flex-col justify-between overflow-hidden rounded-[1.75rem] p-8 ${i === 1 ? "bg-cobalt text-white" : "border border-white/10 bg-surface"}`}>
+                <span className={`font-display text-4xl font-semibold tracking-tighter sm:text-6xl ${i === 1 ? "text-white/30" : "text-outline [--stroke-color:rgba(245,244,240,0.3)]"}`} aria-hidden="true">{step.index}</span>
+                <div className="sm:mt-10">
+                  <h3 className="text-xl sm:text-2xl font-semibold">{step.title}</h3>
+                  <p className={`mt-3 leading-relaxed ${i === 1 ? "text-white/85" : "text-slate"}`}>{step.text}</p>
+                </div>
+              </li>
+            ))}
+          </ScrollReveal>
+        </div>
+      </section>
+
+      {/* Culture */}
+      <section className="relative overflow-hidden py-20 sm:py-40" aria-labelledby="culture-title">
+        <div className="pointer-events-none absolute right-[-10%] top-1/4 size-[34rem] rounded-full bg-cobalt/20 blur-[130px]" aria-hidden="true" />
+        <div className="container-x relative">
+          <Eyebrow className="mb-8">Culture</Eyebrow>
+          <AnimatedText
+            as="h2"
+            id="culture-title"
+            lines={[
+              [{ text: "Learn." }, { text: "Build.", className: "text-outline" }],
+              [{ text: "Collaborate." }, { text: "Grow.", className: "text-mint" }],
+            ]}
+            className="text-[clamp(2.3rem,8.5vw,8rem)] font-semibold leading-[0.95] tracking-[-0.05em]"
+          />
+
+          <ScrollReveal as="ul" selector="li" y={40} stagger={0.08} className="mt-12 grid gap-px overflow-hidden sm:mt-20 rounded-[1.75rem] border border-white/10 bg-white/10 sm:grid-cols-2 lg:grid-cols-3">
+            {culturePoints.map(({ icon: Icon, title, text }) => (
+              <li key={title} className="group bg-ink p-6 transition-colors duration-500 hover:bg-surface sm:p-10">
+                <Icon className="size-6 text-mint transition-transform duration-500 group-hover:-translate-y-1" aria-hidden="true" />
+                <h3 className="mt-5 text-xl font-semibold leading-tight sm:mt-10 sm:text-2xl">{title}</h3>
+                <p className="mt-3 leading-relaxed text-slate">{text}</p>
+              </li>
+            ))}
+          </ScrollReveal>
+        </div>
+      </section>
+
+      {/* Who can apply */}
+      <section className="on-light bg-paper py-16 text-ink sm:py-32" aria-labelledby="who-title">
+        <div className="container-x grid gap-14 lg:grid-cols-12">
+          <div className="lg:col-span-5">
+            <SectionHeading
+              id="who-title"
+              tone="light"
+              eyebrow="Who can apply"
+              title={["Experience Not", "Required.", [{ text: "Curiosity " }, { text: "Is.", className: "text-cobalt" }]]}
+              subtitle="Whether you're in college, just graduated or teaching yourself new skills, you're welcome to apply. We care about your enthusiasm to learn and your willingness to put in the work."
+            />
+          </div>
+          <div className="lg:col-span-6 lg:col-start-7">
+            <ScrollReveal as="ul" selector="li" y={24} stagger={0.06} className="divide-y divide-ink/10 border-y border-ink/10">
+              {whoCanApply.map((w) => (
+                <li key={w} className="flex items-center gap-5 py-5 text-base font-medium sm:text-xl">
+                  <span className="grid size-8 shrink-0 place-items-center rounded-full bg-ink text-mint"><Check className="size-4" strokeWidth={3} aria-hidden="true" /></span>
+                  {w}
+                </li>
+              ))}
+            </ScrollReveal>
+            <ScrollReveal y={20} className="mt-10 rounded-2xl border border-ink/10 bg-white p-6 sm:p-8">
+              <p className="font-display text-base sm:text-lg font-semibold">What we look for</p>
+              <ul className="mt-4 flex flex-wrap gap-2">
+                {["Curiosity", "Willingness to learn", "Commitment", "Clear communication", "Ownership", "Creativity"].map((t) => (
+                  <li key={t} className="rounded-full bg-paper px-3.5 py-1.5 text-sm font-medium">{t}</li>
+                ))}
+              </ul>
+              <p className="mt-6 text-sm leading-relaxed text-graphite">
+                Please note: submitting an application doesn't guarantee selection. Details such as role scope, duration and any other terms are shared with shortlisted applicants.
+              </p>
+            </ScrollReveal>
+          </div>
+        </div>
+      </section>
+
+      <FAQ
+        id="careers-faq"
+        items={careerFaqs}
+        tone="dark"
+        eyebrow="Careers FAQ"
+        title={["Questions From", [{ text: "Applicants." }]]}
+        subtitle="Quick answers to what students and freshers usually ask before applying."
+      />
+      <CTASection
+        eyebrow="Careers"
+        lines={["Your Journey Could", [{ text: "Start " }, { text: "Here.", className: "text-mint" }]]}
+        text="Bring your curiosity and drive — we'll bring real projects, a collaborative team and room to grow."
+        actions={
+          <>
+            <ApplyButton noteTone="color" />
+            <Button to="/contact" size="lg" variant="outline" className="border-white/40">
+              Ask a Question
+            </Button>
+          </>
+        }
+      />
+      <div className="h-16 sm:h-24" aria-hidden="true" />
+      <MobileApplyBar />
+    </>
+  );
+}

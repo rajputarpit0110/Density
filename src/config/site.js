@@ -1,0 +1,94 @@
+/**
+ * ─────────────────────────────────────────────────────────────
+ *  CENTRAL SITE CONFIGURATION
+ *  Edit the values below to update the company details used
+ *  everywhere on the site. Any value that still starts with
+ *  "YOUR_" is treated as "not configured yet" and the UI hides
+ *  or softens it automatically (no broken links).
+ * ─────────────────────────────────────────────────────────────
+ */
+
+/**
+ * Internship application (page: /careers/apply).
+ * The fee amount itself is set by the admin at /admin — not here.
+ * Payments run through Razorpay; keys live in the server's .env file.
+ */
+export const internshipApplication = {
+  /** What the one-time fee covers — shown on the application form. */
+  feeCovers: [
+    "Internship guide for your chosen domain",
+    "Digital learning material to prepare and build skills",
+  ],
+  /** Shown next to the fee. Keep it accurate to your policy. */
+  feeNote: "One-time fee for the internship guide & digital learning material. It is not a selection fee — paying doesn't guarantee selection.",
+};
+
+/**
+ * Optional: endpoint for the contact / project enquiry form.
+ * Works with any service that accepts a JSON POST
+ * (e.g. Formspree, Getform, Basin, or your own API).
+ * Leave as "" to fall back to opening the visitor's email app
+ * (if `email` below is configured).
+ */
+export const CONTACT_FORM_ENDPOINT = "";
+
+export const siteConfig = {
+  name: "Density IT Solutions",
+  shortName: "Density",
+  tagline: "Your Vision. Our Technology. Limitless Possibilities.",
+  description:
+    "Density IT Solutions builds websites, mobile apps, creative video content, AI calling agents and intelligent automation for creators, startups and businesses.",
+  url: "YOUR_WEBSITE_URL_HERE", // e.g. https://www.yourdomain.com
+
+  /* Contact */
+  email: "YOUR_EMAIL_HERE", // e.g. hello@yourdomain.com
+  careersEmail: "YOUR_CAREERS_EMAIL_HERE", // optional
+  whatsapp: "YOUR_WHATSAPP_NUMBER_HERE", // digits incl. country code, e.g. 919876543210
+  phone: "YOUR_PHONE_NUMBER_HERE", // display format, e.g. +91 98765 43210
+  location: "YOUR_CITY_COUNTRY_HERE", // e.g. Remote · Your City, Country
+  responseTime: "We usually reply within one business day.",
+
+  /* Social profiles — add real URLs to make them clickable */
+  socials: [
+    { id: "linkedin", label: "LinkedIn", url: "YOUR_LINKEDIN_URL_HERE" },
+    { id: "instagram", label: "Instagram", url: "YOUR_INSTAGRAM_URL_HERE" },
+    { id: "x", label: "X (Twitter)", url: "YOUR_X_URL_HERE" },
+    { id: "youtube", label: "YouTube", url: "YOUR_YOUTUBE_URL_HERE" },
+    { id: "github", label: "GitHub", url: "YOUR_GITHUB_URL_HERE" },
+  ],
+
+  /* Budget ranges shown in the enquiry form — change currency as needed */
+  budgetRanges: [
+    "Not sure yet",
+    "Under $1,000",
+    "$1,000 – $5,000",
+    "$5,000 – $15,000",
+    "$15,000+",
+  ],
+
+  /* Path to the social sharing image in /public */
+  ogImage: "/og-image.png",
+};
+
+/** True when a config value has been filled in with a real value. */
+export function isConfigured(value) {
+  return typeof value === "string" && value.trim() !== "" && !/^YOUR_/i.test(value.trim());
+}
+
+/** True when the internship Google Form link is a usable http(s) URL. */
+
+
+export function whatsappLink(message = "") {
+  if (!isConfigured(siteConfig.whatsapp)) return null;
+  const digits = siteConfig.whatsapp.replace(/\D/g, "");
+  return `https://wa.me/${digits}${message ? `?text=${encodeURIComponent(message)}` : ""}`;
+}
+
+export function mailtoLink(subject = "", body = "") {
+  if (!isConfigured(siteConfig.email)) return null;
+  const params = new URLSearchParams();
+  if (subject) params.set("subject", subject);
+  if (body) params.set("body", body);
+  const q = params.toString().replace(/\+/g, "%20");
+  return `mailto:${siteConfig.email}${q ? `?${q}` : ""}`;
+}
