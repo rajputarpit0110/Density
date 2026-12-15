@@ -28,7 +28,7 @@ let queue = Promise.resolve();
 
 async function load() {
   if (db) return db;
-  await fs.mkdir(DATA_DIR, { recursive: true });
+  await fs.mkdir(DATA_DIR, { recursive: true, mode: 0o700 });
   try {
     db = JSON.parse(await fs.readFile(DB_FILE, "utf8"));
     db.settings = { ...empty().settings, ...db.settings };
@@ -44,7 +44,7 @@ async function load() {
 function persist() {
   queue = queue.then(async () => {
     const tmp = `${DB_FILE}.${process.pid}.tmp`;
-    await fs.writeFile(tmp, JSON.stringify(db, null, 2));
+    await fs.writeFile(tmp, JSON.stringify(db, null, 2), { mode: 0o600 }); // owner-only: personal data
     await fs.rename(tmp, DB_FILE);
   });
   return queue;
@@ -113,10 +113,13 @@ export async function listApplications() {
   return [...(await load()).applications].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-export async function deleteApplication(id) {
+/** Deletes an unpaid attempt. Returns "deleted", "paid" (refused) or "missing". */
+export async function deleteUnpaidApplication(id) {
   const d = await load();
-  const before = d.applications.length;
+  const app = d.applications.find((a) => a.id === id);
+  if (!app) return "missing";
+  if (app.status === "paid") return "paid";
   d.applications = d.applications.filter((a) => a.id !== id);
-  if (d.applications.length !== before) await persist();
-  return d.applications.length !== before;
+  await persist();
+  return "deleted";
 }

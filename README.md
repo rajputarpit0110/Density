@@ -28,7 +28,7 @@ From the repo root, `npm run install:all`, `npm run dev:server` and `npm run dev
 
 **1. API — Render "Web Service"**
 - Root Directory: `server` · Build Command: `npm install` · Start Command: `npm start`
-- Environment variables (from `server/.env.example`): `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `ADMIN_PASSWORD`, `ADMIN_TOKEN_SECRET`, `DEFAULT_FEE_INR`, `APP_TIMEZONE`, `DATA_DIR`, and **`CLIENT_ORIGIN`** = the website's URL (e.g. `https://density-client.onrender.com`; comma-separate several, such as your custom domain). Don't set `PORT` — Render provides it.
+- Environment variables (from `server/.env.example`): `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `ADMIN_PASSWORD`, `ADMIN_TOKEN_SECRET`, `DEFAULT_FEE_INR`, `APP_TIMEZONE`, `DATA_DIR`, and **`CLIENT_ORIGIN`** = the website's URL (e.g. `https://density-client.onrender.com`; comma-separate several, such as your custom domain). Requests from any other website are refused with 403, so this must be set and must match exactly (including `https://` and any `www.`). Don't set `PORT` — Render provides it.
 - Applications are saved to a file, so add a **persistent disk** (e.g. mount path `/var/data`, 1 GB) and set `DATA_DIR=/var/data`. Without a disk (e.g. Render's free plan) the data is wiped on every deploy/restart.
 
 **2. Website — Render "Static Site"**
@@ -37,6 +37,15 @@ From the repo root, `npm run install:all`, `npm run dev:server` and `npm run dev
 - Redirects/Rewrites: add a rule **Source `/*` → Destination `/index.html`, Action: Rewrite**, so routes like `/careers/apply` and `/admin` work on refresh.
 
 **3. Razorpay webhook**: `https://YOUR_API_URL/api/razorpay/webhook` (events `payment.captured`, `order.paid`), then put its secret in `RAZORPAY_WEBHOOK_SECRET` on the API service.
+
+## Security
+
+- **Payments can't be faked**: an application is marked paid only after the Razorpay signature (HMAC with the key secret) is verified on the server; webhooks are verified with the webhook secret. The amount comes from the server-side fee, never from the browser.
+- **Admin**: password checked in constant time, then a signed 12-hour token (HMAC with `ADMIN_TOKEN_SECRET`); every admin route requires it. Admin responses are sent with `Cache-Control: no-store`. Paid applications can't be deleted (they are payment records).
+- **Other websites**: with `CLIENT_ORIGIN` set, browser requests from any other origin get 403 and no CORS headers. Note that CORS/Origin checks only stop *browsers*; tools like curl can still call public endpoints, which is why every route validates its input and the sensitive ones need a signature or the admin token.
+- **Abuse limits**: per-IP rate limits (login 10 / 15 min, order 15 / 10 min, verify 30 / 10 min), 20 KB JSON body limit, strict validation of every field, CSV export guarded against spreadsheet formula injection.
+- **Headers**: `nosniff`, `X-Frame-Options: DENY`, `CSP default-src 'none'`, `Referrer-Policy: no-referrer`, HSTS over HTTPS; `X-Powered-By` removed.
+- **Secrets & data**: `.env` files and `server/data/` are git-ignored; the data file is written owner-only (`600`). Use a long random `ADMIN_PASSWORD` and `ADMIN_TOKEN_SECRET`, and never share the Razorpay key secret.
 
 ## Internship applications, payments & admin
 

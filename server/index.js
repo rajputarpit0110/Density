@@ -26,36 +26,64 @@ const MAX_FEE = 100000;
 
 const app = express();
 app.disable("x-powered-by");
-app.set("trust proxy", 1);
+// Number of proxies in front of the app (Render/most hosts: 1). Used to read the
+// real client IP for rate limiting — see TRUST_PROXY in .env.example.
+app.set("trust proxy", Number(process.env.TRUST_PROXY ?? 1));
 
 app.use((req, res, next) => {
   res.set({
     "X-Content-Type-Options": "nosniff",
-    "Referrer-Policy": "strict-origin-when-cross-origin",
-    "X-Frame-Options": "SAMEORIGIN",
+    "Referrer-Policy": "no-referrer",
+    "X-Frame-Options": "DENY",
+    // The API only returns JSON/CSV — nothing in it may run scripts or be framed.
+    "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+    "Cross-Origin-Opener-Policy": "same-origin",
   });
+  if (req.secure) res.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
   next();
 });
 
-/* ── CORS: let the website (a different origin in production) call the API ── */
+/* ── CORS + origin check ──
+ * Browsers send an Origin header on cross-site requests. When CLIENT_ORIGIN is set,
+ * requests coming from any other website are refused (403), so another site can't
+ * use a visitor's browser to call this API. Requests without an Origin header
+ * (Razorpay webhooks, server-to-server, curl) are not browser cross-site calls and
+ * are handled by the checks on each route (signatures, admin token, validation). */
 const ALLOWED_ORIGINS = (process.env.CLIENT_ORIGIN || "")
   .split(",")
   .map((o) => o.trim().replace(/\/+$/, ""))
   .filter(Boolean);
+const ENFORCE_ORIGIN = ALLOWED_ORIGINS.length > 0;
+
+function isAllowedOrigin(req, origin) {
+  if (!ENFORCE_ORIGIN) return true; // local development: CLIENT_ORIGIN not set
+  if (ALLOWED_ORIGINS.includes(origin)) return true;
+  // Same-origin calls (website and API on one host) are always fine.
+  return origin === `${req.protocol}://${req.get("host")}`;
+}
 
 app.use("/api", (req, res, next) => {
+  res.vary("Origin");
   const origin = req.get("origin");
-  if (origin && ALLOWED_ORIGINS.includes(origin)) {
-    res.set({
-      "Access-Control-Allow-Origin": origin,
-      "Access-Control-Allow-Methods": "GET,POST,PUT,DELETE,OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type, Authorization",
-      "Access-Control-Expose-Headers": "Content-Disposition",
-      "Access-Control-Max-Age": "600",
-      Vary: "Origin",
-    });
+  if (origin) {
+    if (!isAllowedOrigin(req, origin)) return res.status(403).json({ error: "Origin not allowed" });
+    if (ENFORCE_ORIGIN && ALLOWED_ORIGINS.includes(origin)) {
+      res.set({
+        "Access-Control-Allow-Origin": origin,
+        "Access-Control-Allow-Methods": "GET,POST,PUT,DELETE,OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type, Authorization",
+        "Access-Control-Expose-Headers": "Content-Disposition",
+        "Access-Control-Max-Age": "600",
+      });
+    }
   }
   if (req.method === "OPTIONS") return res.sendStatus(204);
+  next();
+});
+
+// Admin responses contain applicants' personal data: never cache them anywhere.
+app.use("/api/admin", (req, res, next) => {
+  res.set("Cache-Control", "no-store");
   next();
 });
 
@@ -242,9 +270,11 @@ app.put("/api/admin/settings", requireAdmin, wrap(async (req, res) => {
   res.json({ settings: await store.updateSettings(patch) });
 }));
 
+// Only unpaid attempts can be deleted — paid applications are payment records.
 app.delete("/api/admin/applications/:id", requireAdmin, wrap(async (req, res) => {
-  const ok = await store.deleteApplication(req.params.id);
-  res.status(ok ? 200 : 404).json({ ok });
+  const result = await store.deleteUnpaidApplication(req.params.id);
+  if (result === "paid") return res.status(409).json({ error: "Paid applications can't be deleted." });
+  res.status(result === "deleted" ? 200 : 404).json({ ok: result === "deleted" });
 }));
 
 const CSV_COLS = ["reference", "status", "fullName", "email", "phone", "city", "college", "course", "domain", "portfolio", "motivation", "feeInr", "paymentId", "orderId", "createdAt", "paidAt"];
@@ -264,6 +294,9 @@ app.get("/api/admin/applications.csv", requireAdmin, wrap(async (req, res) => {
 app.use("/api", (req, res) => res.status(404).json({ error: "Not found" }));
 
 app.use((err, req, res, next) => {
+  // Malformed or oversized request bodies: a client error, not worth logging in full.
+  if (err.type === "entity.parse.failed") return res.status(400).json({ error: "Invalid request." });
+  if (err.type === "entity.too.large") return res.status(413).json({ error: "Request is too large." });
   console.error("[api]", err);
   res.status(err.status || 500).json({ error: err.status === 502 ? "Payment service error. Please try again." : "Something went wrong. Please try again." });
 });
@@ -272,5 +305,6 @@ app.listen(PORT, () => {
   console.log(`API ready on http://localhost:${PORT}`);
   if (!isRazorpayConfigured()) console.warn("  ⚠ Razorpay keys missing — set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in .env");
   if (!isAdminConfigured()) console.warn("  ⚠ ADMIN_PASSWORD missing — admin panel is disabled");
-  if (!ALLOWED_ORIGINS.length) console.warn("  ⚠ CLIENT_ORIGIN not set — only same-origin / dev-proxy requests will work");
+  if (ENFORCE_ORIGIN) console.log(`  Allowed website origin(s): ${ALLOWED_ORIGINS.join(", ")}`);
+  else console.warn("  ⚠ CLIENT_ORIGIN not set — requests from any website are accepted (fine for local development; set it in production)");
 });
