@@ -1,30 +1,57 @@
 # Density IT Solutions — Website
 
-React 19 + Vite + Tailwind CSS v4 + GSAP (ScrollTrigger) + React Router + Lucide.
+The project is split into two separate apps, each with its own `package.json`:
+
+| Folder | What it is | Stack |
+|---|---|---|
+| **`client/`** | The website (all pages, the apply form, the `/admin` panel UI) | React 19 + Vite + Tailwind CSS v4 + GSAP + React Router + Lucide |
+| **`server/`** | The API: internship applications, Razorpay payments, admin data | Node + Express |
+
+## Run locally
 
 ```bash
+# 1. API server  → http://localhost:8787
+cd server
 npm install
-cp .env.example .env   # then fill in Razorpay keys + admin password
-npm run dev:api   # API server (applications, payments, admin) on :8787
-npm run dev       # website on :5173 (proxies /api to the API server)
+cp .env.example .env    # then fill in Razorpay keys + admin password
+npm run dev
 
-npm run build     # production build → dist/
-npm start         # production: API server also serves dist/ on $PORT
+# 2. Website     → http://localhost:5173  (in a second terminal)
+cd client
+npm install
+npm run dev             # /api requests are proxied to localhost:8787
 ```
+
+From the repo root, `npm run install:all`, `npm run dev:server` and `npm run dev:client` do the same.
+
+## Deploy (two services, e.g. on Render)
+
+**1. API — Render "Web Service"**
+- Root Directory: `server` · Build Command: `npm install` · Start Command: `npm start`
+- Environment variables (from `server/.env.example`): `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `ADMIN_PASSWORD`, `ADMIN_TOKEN_SECRET`, `DEFAULT_FEE_INR`, `APP_TIMEZONE`, `DATA_DIR`, and **`CLIENT_ORIGIN`** = the website's URL (e.g. `https://density-client.onrender.com`; comma-separate several, such as your custom domain). Don't set `PORT` — Render provides it.
+- Applications are saved to a file, so add a **persistent disk** (e.g. mount path `/var/data`, 1 GB) and set `DATA_DIR=/var/data`. Without a disk (e.g. Render's free plan) the data is wiped on every deploy/restart.
+
+**2. Website — Render "Static Site"**
+- Root Directory: `client` · Build Command: `npm install && npm run build` · Publish Directory: `dist`
+- Environment variable: **`VITE_API_URL`** = the API's URL (e.g. `https://density-api.onrender.com`, no trailing slash). It's baked in at build time, so redeploy the site after changing it.
+- Redirects/Rewrites: add a rule **Source `/*` → Destination `/index.html`, Action: Rewrite**, so routes like `/careers/apply` and `/admin` work on refresh.
+
+**3. Razorpay webhook**: `https://YOUR_API_URL/api/razorpay/webhook` (events `payment.captured`, `order.paid`), then put its secret in `RAZORPAY_WEBHOOK_SECRET` on the API service.
 
 ## Internship applications, payments & admin
 
 - **Apply flow** (`/careers/apply`): the applicant fills in the form → the server creates a Razorpay order for the current fee → Razorpay Checkout opens → after payment the server verifies the signature and only then marks the application **paid/submitted**. Closing the payment window leaves an "unpaid attempt", never a submitted application.
-- **Fee**: what it covers is described in `internshipApplication` in `src/config/site.js`. The amount (default ₹199, from `DEFAULT_FEE_INR`) is changed by the admin — no code change or redeploy needed.
+- **Fee**: what it covers is described in `internshipApplication` in `client/src/config/site.js`. The amount (default ₹199, from `DEFAULT_FEE_INR`) is changed by the admin — no code change or redeploy needed.
 - **Admin** (`/admin`, password = `ADMIN_PASSWORD`): total paid applications, today's count, fees collected, unpaid attempts, per-domain and last-7-days charts, searchable list with full details, CSV export, change the fee, open/close applications.
-- **Razorpay setup**: Dashboard → API Keys → put `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` in `.env` (start with `rzp_test_` keys; switch to live keys after KYC). Recommended: add a webhook to `https://YOUR_DOMAIN/api/razorpay/webhook` (events `payment.captured`, `order.paid`) and set `RAZORPAY_WEBHOOK_SECRET` — it records payments even if the applicant closes the page right after paying. Razorpay requires Terms, Privacy, Refund and Contact pages on your site; fill in the placeholders in `src/pages/Legal.jsx` (especially `/refund-policy`).
-- **Data**: stored in `DATA_DIR/db.json` (default `./data`). Back this folder up. Server code: `server/`.
-- **Hosting**: payments need the Node server, so a static-only host isn't enough. Deploy to any Node host with a persistent disk (Render, Railway, a VPS…): `npm install && npm run build && npm start`, with the `.env` variables set and `DATA_DIR` on the persistent disk. Serve over HTTPS.
+- **Razorpay setup**: Dashboard → API Keys → put `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` in `server/.env` (start with `rzp_test_` keys; switch to live keys after KYC). Recommended: add a webhook to `https://YOUR_API_URL/api/razorpay/webhook` (events `payment.captured`, `order.paid`) and set `RAZORPAY_WEBHOOK_SECRET` — it records payments even if the applicant closes the page right after paying. Razorpay requires Terms, Privacy, Refund and Contact pages on your site; fill in the placeholders in `client/src/pages/Legal.jsx` (especially `/refund-policy`).
+- **Data**: stored in `DATA_DIR/db.json` (default `server/data`). Back this folder up.
+- **Domain list**: the internship domains exist in two places — `client/src/data/internships.js` (shown on the site) and `server/internships.js` (used to validate applications). Change both together.
+- **Hosting**: payments need the Node API, so the website alone on a static host isn't enough — deploy both apps as described above. Serve both over HTTPS.
 
 
 ## Configure before launch
 
-Everything company-specific lives in **`src/config/site.js`**. Any value that still starts with `YOUR_` is treated as "not set": the site hides it or shows a "coming soon" state, so nothing looks broken.
+Everything company-specific lives in **`client/src/config/site.js`**. Any value that still starts with `YOUR_` is treated as "not set": the site hides it or shows a "coming soon" state, so nothing looks broken.
 
 | Setting | What it does |
 | --- | --- |
@@ -37,17 +64,17 @@ Everything company-specific lives in **`src/config/site.js`**. Any value that st
 
 ## Content
 
-- `src/data/services.js`: the six services (copy, deliverables, audience).
-- `src/data/projects.js`: portfolio entries. The current ones are **concept showcases** (`isConcept: true`) and are labelled that way on the site. To add real work, set `isConcept: false` and optionally add `image` (put the file in `public/work/`) and `href`.
-- `src/data/content.js`: Why Us, process, internship domains, culture and Who Can Apply.
-- `src/data/about.js`: About page copy. Fill in `founderStory` to show a founder note.
-- `src/pages/Legal.jsx`: Privacy and Terms. **These are placeholders: replace them with reviewed legal text.**
-- `public/og-image.png`: the social sharing image (1200×630). Replace it with your own if you like.
+- `client/src/data/services.js`: the six services (copy, deliverables, audience).
+- `client/src/data/projects.js`: portfolio entries. The current ones are **concept showcases** (`isConcept: true`) and are labelled that way on the site. To add real work, set `isConcept: false` and optionally add `image` (put the file in `client/public/work/`) and `href`.
+- `client/src/data/content.js`: Why Us, process, internship domains, culture and Who Can Apply.
+- `client/src/data/about.js`: About page copy. Fill in `founderStory` to show a founder note.
+- `client/src/pages/Legal.jsx`: Privacy and Terms. **These are placeholders: replace them with reviewed legal text.**
+- `client/public/og-image.png`: the social sharing image (1200×630). Replace it with your own if you like.
 
 ## Structure
 
 ```
-src/
+client/src/
   config/     site-wide settings (edit this first)
   data/       all copy and content
   components/ Navbar, Footer, Button, ApplyButton, SectionHeading, AnimatedText,
@@ -62,4 +89,4 @@ src/
 ## Notes
 
 - Animations use `gsap.matchMedia` and only run when `prefers-reduced-motion` is not set. Content is visible by default, so it stays readable if JavaScript or animation fails.
-- SPA fallback is included for Netlify (`public/_redirects`) and Vercel (`vercel.json`).
+- SPA fallback is included for Netlify (`client/public/_redirects`) and Vercel (`client/vercel.json`); on Render add the rewrite rule above.

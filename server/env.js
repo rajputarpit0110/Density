@@ -1,6 +1,9 @@
-/** Loads .env (if present) before any other server module reads process.env. */
+/** Loads server/.env (if present) before any other server module reads process.env. */
 import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
-if (existsSync(".env") && typeof process.loadEnvFile === "function") {
-  process.loadEnvFile(".env");
+const envFile = fileURLToPath(new URL(".env", import.meta.url));
+
+if (existsSync(envFile) && typeof process.loadEnvFile === "function") {
+  process.loadEnvFile(envFile);
 }

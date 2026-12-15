@@ -4,15 +4,14 @@
  *  • Internship applications with Razorpay payment (application is only
  *    marked "paid"/submitted after the payment signature is verified)
  *  • Admin API: sign in, see applications & counts, change the fee, export CSV
- *  • In production it also serves the built website from /dist
+ *  • Runs separately from the website (../client); allowed website origins are
+ *    set with CLIENT_ORIGIN
  *
  * Configure with environment variables — see .env.example.
  */
 import "./env.js";
 import express from "express";
-import path from "node:path";
-import { existsSync } from "node:fs";
-import { internshipDomains } from "../src/data/internships.js";
+import { internshipDomains } from "./internships.js";
 import * as store from "./store.js";
 import {
   createOrder, verifyPaymentSignature, verifyWebhookSignature,
@@ -37,6 +36,30 @@ app.use((req, res, next) => {
   });
   next();
 });
+
+/* ── CORS: let the website (a different origin in production) call the API ── */
+const ALLOWED_ORIGINS = (process.env.CLIENT_ORIGIN || "")
+  .split(",")
+  .map((o) => o.trim().replace(/\/+$/, ""))
+  .filter(Boolean);
+
+app.use("/api", (req, res, next) => {
+  const origin = req.get("origin");
+  if (origin && ALLOWED_ORIGINS.includes(origin)) {
+    res.set({
+      "Access-Control-Allow-Origin": origin,
+      "Access-Control-Allow-Methods": "GET,POST,PUT,DELETE,OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization",
+      "Access-Control-Expose-Headers": "Content-Disposition",
+      "Access-Control-Max-Age": "600",
+      Vary: "Origin",
+    });
+  }
+  if (req.method === "OPTIONS") return res.sendStatus(204);
+  next();
+});
+
+app.get("/", (req, res) => res.json({ service: "Density IT Solutions API", status: "ok" }));
 
 /* ── Webhook needs the raw body, so it's registered before express.json() ── */
 app.post("/api/razorpay/webhook", express.raw({ type: "application/json", limit: "200kb" }), async (req, res) => {
@@ -240,13 +263,6 @@ app.get("/api/admin/applications.csv", requireAdmin, wrap(async (req, res) => {
 
 app.use("/api", (req, res) => res.status(404).json({ error: "Not found" }));
 
-/* ── Serve the built website (production) ── */
-const DIST = path.resolve("dist");
-if (existsSync(DIST)) {
-  app.use(express.static(DIST, { index: false, maxAge: "1h" }));
-  app.get(/^\/(?!api\/).*/, (req, res) => res.sendFile(path.join(DIST, "index.html")));
-}
-
 app.use((err, req, res, next) => {
   console.error("[api]", err);
   res.status(err.status || 500).json({ error: err.status === 502 ? "Payment service error. Please try again." : "Something went wrong. Please try again." });
@@ -256,4 +272,5 @@ app.listen(PORT, () => {
   console.log(`API ready on http://localhost:${PORT}`);
   if (!isRazorpayConfigured()) console.warn("  ⚠ Razorpay keys missing — set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in .env");
   if (!isAdminConfigured()) console.warn("  ⚠ ADMIN_PASSWORD missing — admin panel is disabled");
+  if (!ALLOWED_ORIGINS.length) console.warn("  ⚠ CLIENT_ORIGIN not set — only same-origin / dev-proxy requests will work");
 });

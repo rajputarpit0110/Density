@@ -1,4 +1,10 @@
 /** Thin fetch wrapper for the Density API (served under /api). */
+
+/**
+ * Where the API server lives. Empty = same origin (local dev uses the Vite proxy).
+ * In production set VITE_API_URL to the server's address, e.g. https://density-api.onrender.com
+ */
+export const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
 export class ApiError extends Error {
   constructor(message, status, fields) {
     super(message);
@@ -10,7 +16,7 @@ export class ApiError extends Error {
 export async function api(path, { method = "GET", body, token, signal } = {}) {
   let res;
   try {
-    res = await fetch(`/api${path}`, {
+    res = await fetch(`${API_BASE}/api${path}`, {
       method,
       signal,
       headers: {

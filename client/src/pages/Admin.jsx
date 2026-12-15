@@ -5,7 +5,7 @@ import {
   RefreshCw, Search, Trash2, Users, Hourglass,
 } from "lucide-react";
 import { LogoMark } from "../components/Logo";
-import { api, formatInr } from "../lib/api";
+import { api, API_BASE, formatInr } from "../lib/api";
 
 const TOKEN_KEY = "density-admin-token";
 
@@ -119,7 +119,7 @@ function Dashboard({ token, onSignOut }) {
 
   async function downloadCsv(all) {
     try {
-      const res = await fetch(`/api/admin/applications.csv${all ? "?all=1" : ""}`, { headers: { Authorization: `Bearer ${token}` } });
+      const res = await fetch(`${API_BASE}/api/admin/applications.csv${all ? "?all=1" : ""}`, { headers: { Authorization: `Bearer ${token}` } });
       if (res.status === 401) return onSignOut();
       if (!res.ok) throw new Error("Export failed");
       const url = URL.createObjectURL(await res.blob());

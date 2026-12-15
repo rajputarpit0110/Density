@@ -9,8 +9,11 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
+import { fileURLToPath } from "node:url";
 
-const DATA_DIR = path.resolve(process.env.DATA_DIR || "./data");
+// Relative paths are resolved from the server folder, wherever the process is started.
+const SERVER_DIR = path.dirname(fileURLToPath(import.meta.url));
+const DATA_DIR = path.resolve(SERVER_DIR, process.env.DATA_DIR || "./data");
 const DB_FILE = path.join(DATA_DIR, "db.json");
 
 const DEFAULT_FEE = Number(process.env.DEFAULT_FEE_INR || 199);
