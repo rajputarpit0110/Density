@@ -248,18 +248,18 @@ export default function Apply() {
               <fieldset disabled={busy} className="mt-10 border-t border-ink/[0.07] pt-8">
                 <SectionTitle n="2" title="Choose your internship" text="Pick the domain you're most excited about." />
                 <div className="mt-6" role="radiogroup" aria-label="Internship domain" aria-describedby={errors.domain ? `${uid}-domain-err` : undefined}>
-                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-2.5">
                     {internshipDomains.map((d) => {
                       const on = form.domain === d.title;
                       return (
-                        <label key={d.title} className={`group relative flex cursor-pointer flex-col justify-between gap-3 rounded-2xl border p-3.5 transition-all duration-300 sm:p-4 ${on ? "border-cobalt bg-cobalt/[0.06] ring-2 ring-cobalt/20" : "border-ink/10 hover:border-ink/30"}`}>
+                        <label key={d.title} className={`group relative flex cursor-pointer flex-col justify-start gap-1 rounded-xl border px-3 py-2.5 transition-all duration-300 sm:justify-between sm:gap-3 sm:rounded-2xl sm:p-4 ${on ? "border-cobalt bg-cobalt/[0.06] ring-2 ring-cobalt/20" : "border-ink/10 hover:border-ink/30"}`}>
                           <input type="radio" name="domain" value={d.title} checked={on} onChange={set("domain")} className="peer sr-only" />
-                          <span className={`text-[0.65rem] font-semibold uppercase tracking-[0.16em] ${groupTone[d.group]}`}>{d.group}</span>
-                          <span className="pr-5 font-display text-[0.95rem] font-semibold leading-snug sm:text-base">{d.title.replace(/ Intern$/, "")}</span>
-                          <span className={`absolute right-3 top-3 grid size-5 place-items-center rounded-full border transition-colors ${on ? "border-cobalt bg-cobalt text-white" : "border-ink/20"}`} aria-hidden="true">
-                            {on && <Check className="size-3" strokeWidth={3.5} />}
+                          <span className={`pr-5 text-[0.56rem] font-semibold uppercase tracking-[0.12em] sm:pr-6 sm:text-[0.65rem] sm:tracking-[0.16em] ${groupTone[d.group]}`}>{d.group}</span>
+                          <span className="font-display text-[0.84rem] font-semibold leading-snug sm:pr-5 sm:text-base">{d.title.replace(/ Intern$/, "")}</span>
+                          <span className={`absolute right-2.5 top-2.5 grid size-4 place-items-center sm:right-3 sm:top-3 sm:size-5 rounded-full border transition-colors ${on ? "border-cobalt bg-cobalt text-white" : "border-ink/20"}`} aria-hidden="true">
+                            {on && <Check className="size-2.5 sm:size-3" strokeWidth={3.5} />}
                           </span>
-                          <span className="pointer-events-none absolute inset-0 rounded-2xl peer-focus-visible:ring-4 peer-focus-visible:ring-cobalt/30" aria-hidden="true" />
+                          <span className="pointer-events-none absolute inset-0 rounded-xl peer-focus-visible:ring-4 sm:rounded-2xl peer-focus-visible:ring-cobalt/30" aria-hidden="true" />
                         </label>
                       );
                     })}

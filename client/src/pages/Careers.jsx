@@ -85,32 +85,32 @@ export default function Careers() {
           </div>
 
           <h3 className="sr-only">Internship domains</h3>
-          <ScrollReveal as="ul" selector=":scope > li" y={30} stagger={0.04} className="mt-10 grid gap-3 sm:mt-16 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <ScrollReveal as="ul" selector=":scope > li" y={30} stagger={0.04} className="mt-8 grid gap-2.5 sm:mt-16 sm:gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {internshipDomains.map((d, i) => (
-              <li key={d.title} className="group relative flex flex-col overflow-hidden rounded-2xl border border-ink/10 bg-white p-5 transition-colors duration-500 sm:p-6 hover:border-ink hover:bg-ink hover:text-ivory">
+              <li key={d.title} className="group relative grid grid-cols-[1fr_auto] gap-x-3 overflow-hidden rounded-2xl max-sm:items-center sm:flex sm:flex-col border border-ink/10 bg-white px-4 py-3.5 transition-colors duration-500 sm:p-6 hover:border-ink hover:bg-ink hover:text-ivory">
                 <div className="flex items-center justify-between">
-                  <span className={`text-[0.7rem] font-semibold uppercase tracking-[0.18em] transition-colors group-hover:text-mint ${groupTone[d.group]}`}>{d.group}</span>
-                  <span className="text-xs tabular-nums text-graphite transition-colors group-hover:text-slate">{String(i + 1).padStart(2, "0")}</span>
+                  <span className={`text-[0.62rem] font-semibold uppercase tracking-[0.16em] transition-colors sm:text-[0.7rem] sm:tracking-[0.18em] group-hover:text-mint ${groupTone[d.group]}`}>{d.group}</span>
+                  <span className="hidden text-xs tabular-nums text-graphite sm:inline transition-colors group-hover:text-slate">{String(i + 1).padStart(2, "0")}</span>
                 </div>
-                <p className="mt-5 font-display text-xl font-semibold leading-tight tracking-tight sm:mt-8">{d.title}</p>
-                <p className="mt-5 text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-graphite transition-colors group-hover:text-slate">What you'll explore</p>
-                <ul className="mt-2 flex flex-wrap gap-1.5">
+                <p className="col-span-2 mt-1.5 font-display text-[1.05rem] font-semibold leading-snug tracking-tight sm:mt-8 sm:text-xl sm:leading-tight">{d.title}</p>
+                <p className="mt-5 hidden text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-graphite transition-colors group-hover:text-slate sm:block">What you'll explore</p>
+                <ul className="col-span-2 mt-2.5 flex flex-wrap gap-1 sm:mt-2 sm:gap-1.5" aria-label="What you'll explore">
                   {d.learn.map((l) => (
-                    <li key={l} className="rounded-full bg-paper px-2.5 py-1 text-xs font-medium text-ink transition-colors group-hover:bg-white/10 group-hover:text-ivory">{l}</li>
+                    <li key={l} className="rounded-full bg-paper px-2 py-0.5 text-[0.7rem] font-medium sm:px-2.5 sm:py-1 sm:text-xs text-ink transition-colors group-hover:bg-white/10 group-hover:text-ivory">{l}</li>
                   ))}
                 </ul>
                 <Link
                   to={`/careers/apply?domain=${encodeURIComponent(d.title)}`}
-                  className="mt-auto inline-flex items-center gap-1.5 self-start pt-5 text-sm font-semibold text-cobalt transition-colors after:absolute after:inset-0 group-hover:text-mint"
+                  className="col-start-2 row-start-1 inline-flex items-center gap-1 text-[0.8rem] font-semibold max-sm:justify-self-end sm:mt-auto sm:gap-1.5 sm:self-start sm:pt-5 sm:text-sm text-cobalt transition-colors after:absolute after:inset-0 group-hover:text-mint"
                   aria-label={`Apply for ${d.title}`}
                 >
-                  Apply <ArrowUpRight className="size-4" aria-hidden="true" />
+                  Apply <ArrowUpRight className="size-3.5 sm:size-4" aria-hidden="true" />
                 </Link>
               </li>
             ))}
-            <li className="flex flex-col justify-between rounded-2xl bg-cobalt p-6 text-white sm:col-span-2 lg:col-span-1">
+            <li className="flex flex-col justify-between rounded-2xl bg-cobalt px-4 py-4 text-white sm:p-6 sm:col-span-2 lg:col-span-1">
               <span className="text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-white/75">Your domain here?</span>
-              <p className="mt-8 font-display text-xl font-semibold leading-tight tracking-tight">Tell us what you're great at in the application.</p>
+              <p className="mt-3 font-display text-[1.05rem] font-semibold leading-snug tracking-tight sm:mt-8 sm:text-xl sm:leading-tight">Tell us what you're great at in the application.</p>
             </li>
           </ScrollReveal>
 
