@@ -20,7 +20,7 @@ const content = {
       ["Use of this website", "The content on this website is provided for general information about our services and may change without notice."],
       ["Project engagements", "Specific scope, timelines, pricing and responsibilities for any project are agreed separately in writing before work begins."],
       ["Intellectual property", "Branding, design and content on this website belong to Density IT Solutions unless stated otherwise."],
-      ["Internship applications & fee", "The internship application fee is a one-time payment for the internship guide and digital learning material for the chosen domain. It is not a selection fee: submitting an application or paying the fee does not guarantee selection, a stipend or any other outcome."],
+      ["Internship applications & fee", "The internship application fee is a one-time payment for the internship guide, digital learning material and internship certificate (issued after completing the internship) for the chosen domain."],
       ["Concept showcases", "Portfolio items marked as concept showcases are illustrative examples and do not represent work for specific clients."],
     ],
   },

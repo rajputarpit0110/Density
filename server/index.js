@@ -142,7 +142,6 @@ function validateApplication(body) {
     course: str(body.course),
     domain: str(body.domain),
     portfolio: str(body.portfolio),
-    motivation: str(body.motivation),
   };
   const errors = {};
   if (f.fullName.length < 2 || f.fullName.length > 80) errors.fullName = "Please enter your full name.";
@@ -153,7 +152,6 @@ function validateApplication(body) {
   if (f.course.length < 2 || f.course.length > 80) errors.course = "Please enter your course and year.";
   if (!DOMAINS.includes(f.domain)) errors.domain = "Please choose an internship domain.";
   if (f.portfolio && (!URL_RE.test(f.portfolio) || f.portfolio.length > 200)) errors.portfolio = "Please enter a full link starting with https://";
-  if (f.motivation.length < 20 || f.motivation.length > 1000) errors.motivation = "Please write at least 20 characters (max 1000).";
   if (body.consent !== true) errors.consent = "Please confirm you have read and agree to the terms above.";
   return { form: f, errors };
 }
@@ -277,7 +275,7 @@ app.delete("/api/admin/applications/:id", requireAdmin, wrap(async (req, res) =>
   res.status(result === "deleted" ? 200 : 404).json({ ok: result === "deleted" });
 }));
 
-const CSV_COLS = ["reference", "status", "fullName", "email", "phone", "city", "college", "course", "domain", "portfolio", "motivation", "feeInr", "paymentId", "orderId", "createdAt", "paidAt"];
+const CSV_COLS = ["reference", "status", "fullName", "email", "phone", "city", "college", "course", "domain", "portfolio", "feeInr", "paymentId", "orderId", "createdAt", "paidAt"];
 const csvCell = (v) => {
   let s = v == null ? "" : String(v);
   if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; // stop spreadsheet formula injection

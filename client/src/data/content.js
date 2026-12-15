@@ -30,7 +30,7 @@ export { internshipDomains } from "./internships.js";
 
 export const applySteps = [
   { index: "01", title: "Choose your domain", text: "Pick the internship area that matches your skills or the one you're most excited to learn." },
-  { index: "02", title: "Fill the application", text: "Click “Apply for Instant Internship”, complete the short form with your details and skills, and pay the one-time guide & learning material fee to submit." },
+  { index: "02", title: "Fill the application", text: "Click “Apply for Instant Internship”, complete the short form with your details and skills, and pay the one-time fee (guide, learning material & certificate) to submit." },
   { index: "03", title: "Hear from our team", text: "We review every application and reach out to shortlisted applicants with the next steps." },
 ];
 

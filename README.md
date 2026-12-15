@@ -64,7 +64,7 @@ Everything company-specific lives in **`client/src/config/site.js`**. Any value 
 
 | Setting | What it does |
 | --- | --- |
-| `internshipApplication` | Text shown with the internship fee (what it covers, the "not a selection fee" note). The fee amount is set in the admin panel. |
+| `internshipApplication` | Text shown with the internship fee (what it covers and the note shown with the fee). The fee amount is set in the admin panel. |
 | `CONTACT_FORM_ENDPOINT` | Optional JSON POST endpoint for the enquiry form (Formspree, Getform, your own API…). If empty and `email` is set, the form opens the visitor's email app pre-filled. If neither is set, the form says it isn't connected yet and never fakes success. |
 | `siteConfig.email`, `whatsapp`, `phone`, `location` | Contact details used in the footer, contact page and mobile menu. |
 | `siteConfig.socials` | Social links. Unset ones show as dimmed icons. |

@@ -11,7 +11,7 @@ import { internshipDomains } from "../data/internships";
 import { internshipApplication, siteConfig } from "../config/site";
 import { api, ApiError, formatInr, loadRazorpay } from "../lib/api";
 
-const EMPTY = { fullName: "", email: "", phone: "", city: "", college: "", course: "", domain: "", portfolio: "", motivation: "", consent: false };
+const EMPTY = { fullName: "", email: "", phone: "", city: "", college: "", course: "", domain: "", portfolio: "", consent: false };
 
 /** Mirrors the server's validation so people get instant feedback. */
 function validate(f) {
@@ -24,9 +24,6 @@ function validate(f) {
   if (f.course.trim().length < 2) e.course = "Please enter your course and year.";
   if (!f.domain) e.domain = "Please choose an internship domain.";
   if (f.portfolio.trim() && !/^https?:\/\/[^\s]+\.[^\s]+$/i.test(f.portfolio.trim())) e.portfolio = "Please enter a full link starting with https://";
-  const m = f.motivation.trim().length;
-  if (m < 20) e.motivation = "Please write at least 20 characters.";
-  else if (m > 1000) e.motivation = "Please keep it under 1000 characters.";
   if (!f.consent) e.consent = "Please confirm you have read and agree to the terms above.";
   return e;
 }
@@ -141,7 +138,7 @@ export default function Apply() {
   const v = validate(form);
   const steps = [
     { label: "Your details", done: !["fullName", "email", "phone", "college", "course", "city"].some((k) => v[k]) },
-    { label: "Internship", done: !v.domain && !v.motivation && !v.portfolio },
+    { label: "Internship", done: !v.domain && !v.portfolio },
     { label: "Pay & submit", done: false },
   ];
   const current = steps.findIndex((st) => !st.done);
@@ -271,9 +268,6 @@ export default function Apply() {
                   <Field label="Portfolio / LinkedIn / GitHub link" optional htmlFor={`${uid}-portfolio`} error={err("portfolio")}>
                     <IconInput icon={Link2}><input {...a11y("portfolio")} type="url" inputMode="url" className={inputCls} placeholder="https://" value={form.portfolio} onChange={set("portfolio")} /></IconInput>
                   </Field>
-                  <Field label="Why do you want to join?" htmlFor={`${uid}-motivation`} error={err("motivation")} hint={`${form.motivation.trim().length}/1000`}>
-                    <textarea {...a11y("motivation")} rows={4} maxLength={1000} className={`${shellCls} ${errors.motivation ? errShell : ""} block h-auto resize-y px-4 py-3 placeholder:text-ink/35`} placeholder="Your interests, any projects you've tried, and what you'd like to learn." value={form.motivation} onChange={set("motivation")} />
-                  </Field>
                 </div>
               </fieldset>
 
@@ -311,7 +305,7 @@ export default function Apply() {
                     className="mt-0.5 size-5 shrink-0 accent-cobalt"
                   />
                   <span>
-                    I understand this is a one-time payment for the guide & learning material, it does not guarantee selection, and I agree to the{" "}
+                    I understand this is a one-time payment for the guide & learning material, and I agree to the{" "}
                     <Link to="/terms" className="font-semibold underline underline-offset-2">Terms</Link>,{" "}
                     <Link to="/privacy" className="font-semibold underline underline-offset-2">Privacy Policy</Link> and{" "}
                     <Link to="/refund-policy" className="font-semibold underline underline-offset-2">Refund Policy</Link>.

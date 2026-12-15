@@ -1,11 +1,34 @@
+import { useId } from "react";
 import { Link } from "react-router-dom";
 
+/*
+ * The mark: a "D" drawn with vertical lines that pack closer and closer together
+ * until they merge into a solid shape — scattered data becoming dense, solid
+ * technology. That's the idea behind the name "Density".
+ */
+const BARS = [9, 13, 16.28, 18.97, 21.18, 22.98, 24.47];
+const SOLID_FROM = 25.68;
+const D_SHAPE = "M9 7.5H19.5A12.5 12.5 0 0 1 19.5 32.5H9Z";
+
 export function LogoMark({ className = "size-9" }) {
+  // Unique ids: several marks can be on one page (navbar, footer, sections).
+  const id = useId().replace(/:/g, "");
   return (
-    <svg viewBox="0 0 36 36" className={className} aria-hidden="true">
-      <rect width="36" height="36" rx="10" fill="#536DFF" />
-      <path d="M11 8.5h7a9.5 9.5 0 0 1 0 19h-7z" fill="none" stroke="#F5F4F0" strokeWidth="2.6" strokeLinejoin="round" />
-      <path d="M15.5 13.5h2.5a4.5 4.5 0 0 1 0 9h-2.5z" fill="#C6F36B" />
+    <svg viewBox="0 0 40 40" className={className} aria-hidden="true">
+      <defs>
+        <linearGradient id={`${id}g`} x1="9" x2="32" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#F5F4F0" />
+          <stop offset="1" stopColor="#C6F36B" />
+        </linearGradient>
+        <clipPath id={`${id}c`}>
+          <path d={D_SHAPE} />
+        </clipPath>
+      </defs>
+      <rect width="40" height="40" rx="11" fill="#536DFF" />
+      <g clipPath={`url(#${id}c)`} fill={`url(#${id}g)`}>
+        {BARS.map((x) => <rect key={x} x={x} y="6" width="1.6" height="28" />)}
+        <rect x={SOLID_FROM} y="6" width="10" height="28" />
+      </g>
     </svg>
   );
 }

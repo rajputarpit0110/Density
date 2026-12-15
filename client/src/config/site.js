@@ -18,9 +18,10 @@ export const internshipApplication = {
   feeCovers: [
     "Internship guide for your chosen domain",
     "Digital learning material to prepare and build skills",
+    "Internship certificate after completing your internship",
   ],
   /** Shown next to the fee. Keep it accurate to your policy. */
-  feeNote: "One-time fee for the internship guide & digital learning material. It is not a selection fee — paying doesn't guarantee selection.",
+  feeNote: "One-time fee for the internship guide, digital learning material & internship certificate (given after completing your internship).",
 };
 
 /**

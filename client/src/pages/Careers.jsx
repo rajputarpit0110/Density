@@ -124,7 +124,7 @@ export default function Careers() {
                     Pick the domain that excites you and tell us about yourself.
                   </p>
                   <p className="mt-4 max-w-xl leading-relaxed text-slate">
-                    The form takes just a few minutes. A one-time fee for the internship guide & digital learning material completes your submission, and our team reviews every application.
+                    The form takes just a few minutes. A one-time fee for the internship guide, digital learning material & internship certificate completes your submission, and our team reviews every application. You'll receive an internship certificate after completing your internship.
                   </p>
                 </div>
                 <div className="lg:col-span-5 lg:flex lg:justify-end">
@@ -221,7 +221,7 @@ export default function Careers() {
                 ))}
               </ul>
               <p className="mt-6 text-sm leading-relaxed text-graphite">
-                Please note: submitting an application doesn't guarantee selection. Details such as role scope, duration and any other terms are shared with shortlisted applicants.
+                Please note: details such as role scope, duration and any other terms are shared with shortlisted applicants.
               </p>
             </ScrollReveal>
           </div>

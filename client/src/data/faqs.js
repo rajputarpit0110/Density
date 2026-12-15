@@ -52,19 +52,19 @@ export const careerFaqs = [
   },
   {
     q: "Can I apply for more than one domain?",
-    a: "Choose the domain that excites you most on the form. If you're also interested in others, mention them in your answer to “Why do you want to join?”.",
+    a: "Choose the domain that excites you most on the form. If you're also interested in others, let our team know when they contact you.",
   },
   {
     q: "What happens after I submit the application?",
-    a: "Our team reviews applications and reaches out to shortlisted applicants with the next steps. Submitting an application doesn't guarantee selection.",
+    a: "Our team reviews applications and reaches out to shortlisted applicants with the next steps.",
   },
   {
     q: "Why is there an application fee?",
-    a: "The one-time fee shown on the application form covers our internship guide and digital learning material for your chosen domain. It is not a selection fee — paying doesn't guarantee selection. Please read the refund policy before paying.",
+    a: "The one-time fee shown on the application form covers our internship guide, digital learning material and your internship certificate for your chosen domain. Please read the refund policy before paying.",
   },
   {
-    q: "Is there a stipend or certificate?",
-    a: "Details such as duration, schedule, stipend (if any) and certificates are shared with shortlisted applicants, as they can vary by role.",
+    q: "Will I get a certificate? Is there a stipend?",
+    a: "Yes, you'll receive an internship certificate after completing your internship. Details such as duration, schedule and stipend (if any) are shared with shortlisted applicants, as they can vary by role.",
   },
   {
     q: "Do I need my own laptop and tools?",

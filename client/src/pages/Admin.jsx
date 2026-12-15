@@ -323,8 +323,13 @@ function Applications({ apps, onCsv, onDelete }) {
                       <Field label="Payment ID" value={a.paymentId || "—"} />
                       <Field label="Started" value={new Date(a.createdAt).toLocaleString("en-IN")} />
                     </dl>
-                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-graphite">Why they want to join</p>
-                    <p className="mt-1 whitespace-pre-line leading-relaxed">{a.motivation}</p>
+                    {a.motivation && (
+                      <>
+                        {/* Only on applications sent before this question was removed */}
+                        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-graphite">Why they want to join</p>
+                        <p className="mt-1 whitespace-pre-line leading-relaxed">{a.motivation}</p>
+                      </>
+                    )}
                     {a.status !== "paid" && (
                       <button type="button" onClick={() => onDelete(a.id)} className="mt-4 inline-flex items-center gap-2 rounded-full border border-[#b42318]/30 px-3.5 py-1.5 text-xs font-semibold text-[#b42318] hover:bg-[#b42318]/5">
                         <Trash2 className="size-3.5" aria-hidden="true" /> Delete unpaid entry
