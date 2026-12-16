@@ -31,11 +31,7 @@ function Channel({ icon: Icon, label, value, href, external, pending, wrap }) {
 
 export default function Contact() {
   const [params] = useSearchParams();
-  useDocumentMeta({
-    title: "Contact Us",
-    description: "Tell us about your website, app, video or AI project. Let's build something great together.",
-    path: "/contact",
-  });
+  useDocumentMeta({ path: "/contact" });
 
   const emailOk = isConfigured(siteConfig.email);
   const wa = whatsappLink("Hi Density IT Solutions, I'd like to discuss a project.");

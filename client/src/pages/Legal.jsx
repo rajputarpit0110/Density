@@ -13,14 +13,14 @@ const jurisdiction = isConfigured(siteConfig.jurisdiction) ? siteConfig.jurisdic
 const L = ({ to, children }) => <Link to={to} className="text-cobalt underline underline-offset-4">{children}</Link>;
 
 /*
- * Each page: title, description (for search engines), intro and sections.
+ * Each page: title, intro and sections. Search-engine titles and descriptions
+ * live in src/data/seo.js.
  * A section has a heading, then optional paragraphs (p), a bullet list (list)
  * and paragraphs after the list (after).
  */
 const pages = {
   privacy: {
     title: "Privacy Policy",
-    description: `How ${name} collects, uses and protects your personal information.`,
     intro: `${name} ("we", "us", "our") respects your privacy. This policy explains what information we collect through this website, why we collect it and how we keep it safe.`,
     sections: [
       {
@@ -85,7 +85,6 @@ const pages = {
 
   terms: {
     title: "Terms & Conditions",
-    description: `Terms for using the ${name} website, our services and internship programme.`,
     intro: `These terms apply to your use of this website, which is operated by ${name} ("we", "us", "our"), and to the internship programme offered through it. By using the website or applying for an internship, you agree to these terms.`,
     sections: [
       {
@@ -146,7 +145,6 @@ const pages = {
 
   refund: {
     title: "Cancellation & Refund Policy",
-    description: `Cancellation and refund terms for the ${name} internship application fee.`,
     intro: `This policy applies to the one-time internship application fee paid on this website through Razorpay. Please read it before you pay.`,
     sections: [
       {
@@ -231,7 +229,7 @@ function ContactCard() {
 
 export default function Legal({ kind }) {
   const page = pages[kind];
-  useDocumentMeta({ title: page.title, description: page.description, path: `/${kind}` });
+  useDocumentMeta({ path: `/${kind}` });
   return (
     <>
       <PageHero eyebrow="Legal" lines={[page.title]} />

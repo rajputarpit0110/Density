@@ -200,6 +200,7 @@ app.post("/api/internship/verify", rateLimit({ windowMs: 10 * 60 * 1000, max: 30
   const orderId = str(req.body?.razorpay_order_id);
   const paymentId = str(req.body?.razorpay_payment_id);
   const signature = str(req.body?.razorpay_signature);
+  if (!orderId || !paymentId || !signature) return res.status(400).json({ error: "Missing payment details." });
 
   const pending = await store.findByOrderId(orderId);
   if (!pending) return res.status(404).json({ error: "We couldn't find this application. Please contact us with your payment ID." });

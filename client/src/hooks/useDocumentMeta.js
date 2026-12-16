@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { siteConfig, isConfigured } from "../config/site";
+import { seoPages, seoAliases, notFoundSeo } from "../data/seo";
 
 function setMeta(attr, key, content) {
   let el = document.head.querySelector(`meta[${attr}="${key}"]`);
@@ -11,28 +12,35 @@ function setMeta(attr, key, content) {
   el.setAttribute("content", content);
 }
 
-/** Per-page <title>, description, Open Graph & canonical tags. */
-export default function useDocumentMeta({ title, description, path = "/" }) {
-  useEffect(() => {
-    const fullTitle = title ? `${title} — ${siteConfig.name}` : `${siteConfig.name} — ${siteConfig.tagline}`;
-    const desc = description || siteConfig.description;
-    document.title = fullTitle;
-    setMeta("name", "description", desc);
-    setMeta("property", "og:title", fullTitle);
-    setMeta("property", "og:description", desc);
-    setMeta("name", "twitter:title", fullTitle);
-    setMeta("name", "twitter:description", desc);
+function setCanonical(href) {
+  let link = document.head.querySelector('link[rel="canonical"]');
+  if (!link) {
+    link = document.createElement("link");
+    link.rel = "canonical";
+    document.head.appendChild(link);
+  }
+  link.href = href;
+}
 
-    if (isConfigured(siteConfig.url)) {
-      const url = siteConfig.url.replace(/\/$/, "") + path;
+/**
+ * Per-page <title>, description, Open Graph & canonical tags.
+ * Text comes from src/data/seo.js for the given path; pass `notFound` for the 404 page.
+ */
+export default function useDocumentMeta({ path = "/", notFound = false } = {}) {
+  useEffect(() => {
+    const canonicalPath = seoAliases[path] || path;
+    const meta = notFound ? notFoundSeo : seoPages[canonicalPath] || seoPages["/"];
+    document.title = meta.title;
+    setMeta("name", "description", meta.description);
+    setMeta("property", "og:title", meta.title);
+    setMeta("property", "og:description", meta.description);
+    setMeta("name", "twitter:title", meta.title);
+    setMeta("name", "twitter:description", meta.description);
+
+    if (isConfigured(siteConfig.url) && !notFound) {
+      const url = siteConfig.url.replace(/\/$/, "") + (canonicalPath === "/" ? "/" : canonicalPath);
       setMeta("property", "og:url", url);
-      let link = document.head.querySelector('link[rel="canonical"]');
-      if (!link) {
-        link = document.createElement("link");
-        link.rel = "canonical";
-        document.head.appendChild(link);
-      }
-      link.href = url;
+      setCanonical(url);
     }
-  }, [title, description, path]);
+  }, [path, notFound]);
 }

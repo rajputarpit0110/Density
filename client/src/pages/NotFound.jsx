@@ -2,7 +2,7 @@ import useDocumentMeta from "../hooks/useDocumentMeta";
 import Button from "../components/Button";
 
 export default function NotFound() {
-  useDocumentMeta({ title: "Page not found" });
+  useDocumentMeta({ notFound: true });
   return (
     <section className="relative grid min-h-[80vh] place-items-center overflow-hidden pt-24">
       <div className="grid-lines pointer-events-none absolute inset-0 mask-radial" aria-hidden="true" />

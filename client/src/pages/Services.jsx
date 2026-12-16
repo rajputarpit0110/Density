@@ -14,11 +14,7 @@ import ScrollReveal from "../components/ScrollReveal";
 import MobileServiceNav from "../sections/services/MobileServiceNav";
 
 export default function Services() {
-  useDocumentMeta({
-    title: "Services",
-    description: "Website development, video editing, mobile apps, AI calling agents, AI agents & automation and custom digital solutions — all from one technology partner.",
-    path: "/services",
-  });
+  useDocumentMeta({ path: "/services" });
 
   return (
     <>

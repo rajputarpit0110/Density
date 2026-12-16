@@ -49,10 +49,19 @@ export const siteConfig = {
   tagline: "Your Vision. Our Technology. Limitless Possibilities.",
   description:
     "Density IT Solutions builds websites, mobile apps, creative video content, AI calling agents and intelligent automation for creators, startups and businesses.",
-  url: "YOUR_WEBSITE_URL_HERE", // e.g. https://www.yourdomain.com
+  // The website's public address (no trailing slash). Used for canonical URLs,
+  // the sitemap and social previews. Change it when you add your own domain.
+  url: "https://density-74xb.onrender.com",
+
+  /* Search engine ownership checks (Google Search Console, Bing Webmaster Tools).
+     Paste only the content="…" value of the meta tag each tool gives you. */
+  searchVerification: {
+    google: "",
+    bing: "",
+  },
 
   /* Contact */
-  email: "YOUR_EMAIL_HERE", // e.g. hello@yourdomain.com
+  email: "density.itsolutions@gmail.com",
   careersEmail: "YOUR_CAREERS_EMAIL_HERE", // optional
   whatsapp: "YOUR_WHATSAPP_NUMBER_HERE", // digits incl. country code, e.g. 919876543210
   phone: "YOUR_PHONE_NUMBER_HERE", // display format, e.g. +91 98765 43210

@@ -7,11 +7,7 @@ import { projects, projectCategories } from "../data/projects";
 
 export default function Work() {
   const [active, setActive] = useState("all");
-  useDocumentMeta({
-    title: "Our Work",
-    description: "Web experiences, mobile applications, creative & video and AI & automation — explore concept showcases from Density IT Solutions.",
-    path: "/work",
-  });
+  useDocumentMeta({ path: "/work" });
   const list = active === "all" ? projects : projects.filter((p) => p.category === active);
 
   return (

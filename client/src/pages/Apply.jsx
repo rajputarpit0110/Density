@@ -29,11 +29,7 @@ function validate(f) {
 }
 
 export default function Apply() {
-  useDocumentMeta({
-    title: "Apply for Instant Internship",
-    description: "Apply for an internship at Density IT Solutions in web, mobile, design, video, AI & automation, marketing or business development.",
-    path: "/careers/apply",
-  });
+  useDocumentMeta({ path: "/careers/apply" });
 
   const uid = useId();
   const [params] = useSearchParams();

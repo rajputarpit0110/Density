@@ -45,11 +45,7 @@ function HeroAside() {
 }
 
 export default function Careers() {
-  useDocumentMeta({
-    title: "Careers & Internships",
-    description: "Students, freshers and aspiring professionals — apply for an instant internship in web, mobile, design, video, AI & automation, marketing or business development.",
-    path: "/careers",
-  });
+  useDocumentMeta({ path: "/careers" });
 
   return (
     <>

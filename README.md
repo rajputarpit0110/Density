@@ -38,6 +38,13 @@ From the repo root, `npm run install:all`, `npm run dev:server` and `npm run dev
 
 **3. Razorpay webhook**: `https://YOUR_API_URL/api/razorpay/webhook` (events `payment.captured`, `order.paid`), then put its secret in `RAZORPAY_WEBHOOK_SECRET` on the API service.
 
+## SEO
+
+- **Titles & descriptions** for every page are in `client/src/data/seo.js` (one place).
+- **Prerendering:** `npm run build` runs `client/scripts/prerender.mjs` after Vite. It writes a real HTML file per page (`dist/about/index.html` and `dist/about.html`, …) with the page's title, description, canonical URL, social tags, structured data (Organization, WebSite, FAQ, breadcrumbs) and main text — so Google and Bing/Edge can read every page without running JavaScript. React replaces that text with the full design when it loads.
+- **sitemap.xml & robots.txt** are generated at build time from `siteConfig.url` (`client/src/config/site.js`). Change `url` when you move to your own domain, then rebuild.
+- **Search Console / Bing Webmaster Tools:** paste the verification codes into `searchVerification` in `site.js`, deploy, verify, then submit `https://YOUR_SITE/sitemap.xml` in both.
+
 ## Security
 
 - **Payments can't be faked**: an application is marked paid only after the Razorpay signature (HMAC with the key secret) is verified on the server; webhooks are verified with the webhook secret. The amount comes from the server-side fee, never from the browser.

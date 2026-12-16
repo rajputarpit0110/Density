@@ -45,11 +45,7 @@ function Equation() {
 }
 
 export default function About() {
-  useDocumentMeta({
-    title: "About Us",
-    description: "Density IT Solutions brings technology, creativity, software development and AI together to help businesses and individuals solve practical problems.",
-    path: "/about",
-  });
+  useDocumentMeta({ path: "/about" });
 
   return (
     <>

@@ -14,17 +14,21 @@ export const isWebhookConfigured = () => Boolean(WEBHOOK_SECRET);
 
 /** Creates an order. `amountInr` is in rupees; Razorpay expects paise. */
 export async function createOrder({ amountInr, receipt, notes }) {
+  const amount = Math.round(amountInr * 100);
+  if (!Number.isInteger(amount) || amount < 100) throw new Error("Order amount must be at least ₹1 (100 paise).");
   const res = await fetch("https://api.razorpay.com/v1/orders", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Authorization: "Basic " + Buffer.from(`${KEY_ID}:${KEY_SECRET}`).toString("base64"),
     },
-    body: JSON.stringify({ amount: Math.round(amountInr * 100), currency: "INR", receipt, notes }),
+    body: JSON.stringify({ amount, currency: "INR", receipt, notes }),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const msg = data?.error?.description || `Razorpay order failed (${res.status})`;
+    const msg = res.status === 401
+      ? "Razorpay rejected the API keys: check RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET (and that test/live keys aren't mixed)."
+      : data?.error?.description || `Razorpay order failed (${res.status})`;
     throw Object.assign(new Error(msg), { status: 502 });
   }
   return data; // { id, amount, currency, ... }
