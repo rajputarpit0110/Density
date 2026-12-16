@@ -34,6 +34,7 @@ const router = createBrowserRouter([
           { path: "/contact", element: page(<Contact />) },
           { path: "/privacy", element: page(<Legal kind="privacy" />) },
           { path: "/terms", element: page(<Legal kind="terms" />) },
+          { path: "/cancellation-refund-policy", element: page(<Legal kind="cancellation-refund-policy" />) },
           { path: "/refund-policy", element: page(<Legal kind="refund-policy" />) },
           { path: "*", element: page(<NotFound />) },
         ],

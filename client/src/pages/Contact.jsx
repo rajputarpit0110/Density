@@ -1,5 +1,5 @@
 import { useSearchParams } from "react-router-dom";
-import { ArrowUpRight, Clock, GraduationCap, Mail, MapPin, MessageCircle } from "lucide-react";
+import { ArrowUpRight, Clock, GraduationCap, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import useDocumentMeta from "../hooks/useDocumentMeta";
 import PageHero from "../components/PageHero";
 import ContactForm from "../components/ContactForm";
@@ -7,11 +7,11 @@ import ScrollReveal from "../components/ScrollReveal";
 import SocialLinks from "../components/SocialLinks";
 import Button from "../components/Button";
 import { Eyebrow } from "../components/SectionHeading";
-import { siteConfig, isConfigured, mailtoLink, whatsappLink } from "../config/site";
+import { siteConfig, isConfigured, mailtoLink, whatsappLink, telLink } from "../config/site";
 import { nextSteps } from "../data/content";
 import SectionHeading from "../components/SectionHeading";
 
-function Channel({ icon: Icon, label, value, href, external, pending }) {
+function Channel({ icon: Icon, label, value, href, external, pending, wrap }) {
   const inner = (
     <>
       <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-white/5 text-mint transition-colors duration-500 group-hover:bg-mint group-hover:text-ink">
@@ -19,7 +19,7 @@ function Channel({ icon: Icon, label, value, href, external, pending }) {
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-sm text-slate">{label}</span>
-        <span className="block truncate font-display text-base sm:text-lg font-medium tracking-tight">{value}</span>
+        <span className={`block font-display text-base sm:text-lg font-medium tracking-tight ${wrap ? "leading-snug" : "truncate"}`}>{value}</span>
       </span>
       {href && <ArrowUpRight className="size-5 text-slate transition-transform duration-500 group-hover:rotate-45 group-hover:text-mint" aria-hidden="true" />}
     </>
@@ -32,7 +32,7 @@ function Channel({ icon: Icon, label, value, href, external, pending }) {
 export default function Contact() {
   const [params] = useSearchParams();
   useDocumentMeta({
-    title: "Contact — Start a Project",
+    title: "Contact Us",
     description: "Tell us about your website, app, video or AI project. Let's build something great together.",
     path: "/contact",
   });
@@ -59,11 +59,17 @@ export default function Contact() {
               <div data-r>
                 <Channel icon={MessageCircle} label="WhatsApp" value={wa ? siteConfig.phone && isConfigured(siteConfig.phone) ? siteConfig.phone : "Chat with us" : "WhatsApp coming soon"} href={wa} external pending={!wa} />
               </div>
-              {isConfigured(siteConfig.location) && (
+              {telLink() && (
+                <div data-r><Channel icon={Phone} label="Phone" value={siteConfig.phone} href={telLink()} /></div>
+              )}
+              {isConfigured(siteConfig.address) ? (
+                <div data-r><Channel icon={MapPin} label="Address" value={siteConfig.address} wrap /></div>
+              ) : isConfigured(siteConfig.location) && (
                 <div data-r><Channel icon={MapPin} label="Location" value={siteConfig.location} /></div>
               )}
-              <div data-r className="flex items-center gap-3 px-1 pt-3 text-sm text-slate">
-                <Clock className="size-4 text-mint" aria-hidden="true" /> {siteConfig.responseTime}
+              <div data-r className="space-y-2 px-1 pt-3 text-sm text-slate">
+                <p className="flex items-start gap-3"><Clock className="mt-0.5 size-4 shrink-0 text-mint" aria-hidden="true" /> <span>{siteConfig.supportHours} · {siteConfig.responseTime}</span></p>
+                <p className="pl-7">{siteConfig.businessName}</p>
               </div>
               <div data-r className="pt-6">
                 <p className="mb-4 text-sm font-semibold text-ivory">Follow along</p>

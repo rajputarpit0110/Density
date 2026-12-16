@@ -25,6 +25,16 @@ export const internshipApplication = {
 };
 
 /**
+ * Values used in the Privacy Policy, Terms & Conditions and
+ * Cancellation & Refund Policy. Keep them in line with how you actually work.
+ */
+export const policyDetails = {
+  lastUpdated: "16 December 2026",
+  materialDelivery: "within 2 working days", // guide & material sent to the registered email
+  refundTime: "5–7 working days", // money back in the original payment method
+};
+
+/**
  * Optional: endpoint for the contact / project enquiry form.
  * Works with any service that accepts a JSON POST
  * (e.g. Formspree, Getform, Basin, or your own API).
@@ -48,6 +58,13 @@ export const siteConfig = {
   phone: "YOUR_PHONE_NUMBER_HERE", // display format, e.g. +91 98765 43210
   location: "YOUR_CITY_COUNTRY_HERE", // e.g. Remote · Your City, Country
   responseTime: "We usually reply within one business day.",
+
+  /* Business details — shown on the Contact page and in the policy pages
+     (payment gateways such as Razorpay check these). */
+  businessName: "Density IT Solutions", // name shown as the operator of the website
+  address: "YOUR_FULL_ADDRESS_HERE", // e.g. 2nd Floor, 12 MG Road, Indore, Madhya Pradesh 452001, India
+  supportHours: "Monday to Saturday, 10:00 AM – 6:00 PM IST",
+  jurisdiction: "YOUR_CITY_STATE_HERE", // courts for the Terms, e.g. Indore, Madhya Pradesh
 
   /* Social profiles — add real URLs to make them clickable */
   socials: [
@@ -76,13 +93,16 @@ export function isConfigured(value) {
   return typeof value === "string" && value.trim() !== "" && !/^YOUR_/i.test(value.trim());
 }
 
-/** True when the internship Google Form link is a usable http(s) URL. */
-
-
 export function whatsappLink(message = "") {
   if (!isConfigured(siteConfig.whatsapp)) return null;
   const digits = siteConfig.whatsapp.replace(/\D/g, "");
   return `https://wa.me/${digits}${message ? `?text=${encodeURIComponent(message)}` : ""}`;
+}
+
+/** tel: link for the configured phone number (null if not set). */
+export function telLink() {
+  if (!isConfigured(siteConfig.phone)) return null;
+  return `tel:${siteConfig.phone.replace(/[^\d+]/g, "")}`;
 }
 
 export function mailtoLink(subject = "", body = "") {

@@ -60,7 +60,7 @@ export const careerFaqs = [
   },
   {
     q: "Why is there an application fee?",
-    a: "The one-time fee shown on the application form covers our internship guide, digital learning material and your internship certificate for your chosen domain. Please read the refund policy before paying.",
+    a: "The one-time fee shown on the application form covers our internship guide, digital learning material and your internship certificate for your chosen domain. If your application is not selected, the fee is refunded in full. Please read our Cancellation & Refund Policy before paying.",
   },
   {
     q: "Will I get a certificate? Is there a stipend?",

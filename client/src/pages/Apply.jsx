@@ -306,9 +306,9 @@ export default function Apply() {
                   />
                   <span>
                     I understand this is a one-time payment for the guide & learning material, and I agree to the{" "}
-                    <Link to="/terms" className="font-semibold underline underline-offset-2">Terms</Link>,{" "}
+                    <Link to="/terms" className="font-semibold underline underline-offset-2">Terms & Conditions</Link>,{" "}
                     <Link to="/privacy" className="font-semibold underline underline-offset-2">Privacy Policy</Link> and{" "}
-                    <Link to="/refund-policy" className="font-semibold underline underline-offset-2">Refund Policy</Link>.
+                    <Link to="/cancellation-refund-policy" className="font-semibold underline underline-offset-2">Cancellation & Refund Policy</Link>.
                   </span>
                 </label>
                 {err("consent")}
