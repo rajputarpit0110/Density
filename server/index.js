@@ -299,10 +299,32 @@ app.use((err, req, res, next) => {
   res.status(err.status || 500).json({ error: err.status === 502 ? "Payment service error. Please try again." : "Something went wrong. Please try again." });
 });
 
+/* ── Keep-alive: Render's free plan puts a service to sleep after 15 minutes
+ * without requests. Pinging our own public URL every 10 minutes counts as a
+ * request, so the API stays awake. Render sets RENDER_EXTERNAL_URL itself;
+ * KEEP_ALIVE_URL overrides it, and KEEP_ALIVE=off turns this off. */
+const KEEP_ALIVE_URL = (process.env.KEEP_ALIVE_URL || process.env.RENDER_EXTERNAL_URL || "").replace(/\/+$/, "");
+const KEEP_ALIVE_MS = 10 * 60 * 1000;
+
+function startKeepAlive() {
+  if (!KEEP_ALIVE_URL || process.env.KEEP_ALIVE === "off") return;
+  const ping = async () => {
+    try {
+      const res = await fetch(`${KEEP_ALIVE_URL}/api/health`, { signal: AbortSignal.timeout(30_000) });
+      if (!res.ok) console.warn(`[keep-alive] ping returned ${res.status}`);
+    } catch (err) {
+      console.warn("[keep-alive] ping failed:", err.message);
+    }
+  };
+  setInterval(ping, KEEP_ALIVE_MS).unref();
+  console.log(`  Keep-alive: pinging ${KEEP_ALIVE_URL}/api/health every 10 minutes`);
+}
+
 app.listen(PORT, () => {
   console.log(`API ready on http://localhost:${PORT}`);
   if (!isRazorpayConfigured()) console.warn("  ⚠ Razorpay keys missing — set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in .env");
   if (!isAdminConfigured()) console.warn("  ⚠ ADMIN_PASSWORD missing — admin panel is disabled");
   if (ENFORCE_ORIGIN) console.log(`  Allowed website origin(s): ${ALLOWED_ORIGINS.join(", ")}`);
   else console.warn("  ⚠ CLIENT_ORIGIN not set — requests from any website are accepted (fine for local development; set it in production)");
+  startKeepAlive();
 });
