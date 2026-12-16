@@ -29,6 +29,25 @@ function validate(f) {
 }
 
 export default function Apply() {
+  return internshipApplication.externalFormUrl ? <ExternalForm url={internshipApplication.externalFormUrl} /> : <ApplyForm />;
+}
+
+/** While applications run on an external form, this page sends people there. */
+function ExternalForm({ url }) {
+  useDocumentMeta({ path: "/careers/apply" });
+  useEffect(() => { window.location.replace(url); }, [url]);
+  return (
+    <section className="container-x grid min-h-[70vh] place-items-center pb-20 pt-32 text-center">
+      <div className="max-w-lg">
+        <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-5xl">Apply for Your Internship.</h1>
+        <p className="mt-4 leading-relaxed text-slate">Taking you to our registration form… If it doesn't open, use the button below.</p>
+        <div className="mt-8"><Button href={url} external icon="external" size="lg">Open the registration form</Button></div>
+      </div>
+    </section>
+  );
+}
+
+function ApplyForm() {
   useDocumentMeta({ path: "/careers/apply" });
 
   const uid = useId();

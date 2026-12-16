@@ -3,6 +3,7 @@ import { ArrowUpRight, BookOpen, Check, Hammer, Sprout, Users } from "lucide-rea
 import useDocumentMeta from "../hooks/useDocumentMeta";
 import useInternshipFee from "../hooks/useInternshipFee";
 import { formatInr } from "../lib/api";
+import { internshipApplication } from "../config/site";
 import PageHero from "../components/PageHero";
 import ApplyButton from "../components/ApplyButton";
 import Button from "../components/Button";
@@ -99,7 +100,9 @@ export default function Careers() {
                   ))}
                 </ul>
                 <Link
-                  to={`/careers/apply?domain=${encodeURIComponent(d.title)}`}
+                  {...(internshipApplication.externalFormUrl
+                    ? { to: internshipApplication.externalFormUrl, target: "_blank", rel: "noopener noreferrer" }
+                    : { to: `/careers/apply?domain=${encodeURIComponent(d.title)}` })}
                   className="col-start-2 row-start-1 inline-flex items-center gap-1 text-[0.8rem] font-semibold max-sm:justify-self-end sm:mt-auto sm:gap-1.5 sm:self-start sm:pt-5 sm:text-sm text-cobalt transition-colors after:absolute after:inset-0 group-hover:text-mint"
                   aria-label={`Apply for ${d.title}`}
                 >

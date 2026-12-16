@@ -16,7 +16,7 @@ export const pricing = [
   {
     title: "Internship programme",
     internship: true,
-    unit: "One-time fee · paid online via Razorpay",
+    unit: "One-time registration fee",
     points: [
       "Internship guide for your chosen domain",
       "Digital learning material to prepare and build skills",
