@@ -75,13 +75,14 @@ export const siteConfig = {
     { id: "github", label: "GitHub", url: "YOUR_GITHUB_URL_HERE" },
   ],
 
-  /* Budget ranges shown in the enquiry form — change currency as needed */
+  /* Budget ranges shown in the enquiry form (Indian Rupees) */
   budgetRanges: [
     "Not sure yet",
-    "Under $1,000",
-    "$1,000 – $5,000",
-    "$5,000 – $15,000",
-    "$15,000+",
+    "Under ₹25,000",
+    "₹25,000 – ₹75,000",
+    "₹75,000 – ₹2,00,000",
+    "₹2,00,000 – ₹5,00,000",
+    "₹5,00,000+",
   ],
 
   /* Path to the social sharing image in /public */
