@@ -63,7 +63,7 @@ const organization = {
     contactPoint: [{ "@type": "ContactPoint", contactType: "customer support", ...(email && { email }), ...(phone && { telephone: phone }), areaServed: "IN", availableLanguage: ["English", "Hindi"] }],
   }),
   ...(isConfigured(siteConfig.address) && {
-    address: { "@type": "PostalAddress", addressLocality: "Noida", addressRegion: "Uttar Pradesh", addressCountry: "IN" },
+    address: { "@type": "PostalAddress", addressLocality: "New Delhi", addressRegion: "Delhi", addressCountry: "IN" },
     areaServed: "IN",
   }),
   knowsAbout: services.map((s) => s.title),

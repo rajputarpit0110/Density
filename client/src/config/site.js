@@ -68,15 +68,15 @@ export const siteConfig = {
   careersEmail: "YOUR_CAREERS_EMAIL_HERE", // optional
   whatsapp: "YOUR_WHATSAPP_NUMBER_HERE", // digits incl. country code, e.g. 919876543210
   phone: "YOUR_PHONE_NUMBER_HERE", // display format, e.g. +91 98765 43210
-  location: "Noida, Delhi NCR, India",
+  location: "New Delhi, India",
   responseTime: "We usually reply within one business day.",
 
   /* Business details — shown on the Contact page and in the policy pages
      (payment gateways such as Razorpay check these). */
   businessName: "Density IT Solutions", // name shown as the operator of the website
-  address: "Noida, Delhi NCR, India", // shown as "Headquarters" on Contact and the policy pages
+  address: "New Delhi, India", // shown as "Headquarters" on Contact and the policy pages
   supportHours: "Monday to Saturday, 10:00 AM – 6:00 PM IST",
-  jurisdiction: "Noida (Gautam Buddh Nagar), Uttar Pradesh", // courts for the Terms, e.g. Indore, Madhya Pradesh
+  jurisdiction: "Delhi", // courts for the Terms
 
   /* Social profiles — add real URLs to make them clickable */
   socials: [
