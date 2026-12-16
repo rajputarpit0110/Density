@@ -4,14 +4,14 @@ import useDocumentMeta from "../hooks/useDocumentMeta";
 import PageHero from "../components/PageHero";
 import ContactForm from "../components/ContactForm";
 import ScrollReveal from "../components/ScrollReveal";
-import SocialLinks from "../components/SocialLinks";
+import SocialLinks, { liveSocials } from "../components/SocialLinks";
 import Button from "../components/Button";
 import { Eyebrow } from "../components/SectionHeading";
 import { siteConfig, isConfigured, mailtoLink, whatsappLink, telLink } from "../config/site";
 import { nextSteps } from "../data/content";
 import SectionHeading from "../components/SectionHeading";
 
-function Channel({ icon: Icon, label, value, href, external, pending, wrap }) {
+function Channel({ icon: Icon, label, value, href, external, wrap }) {
   const inner = (
     <>
       <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-white/5 text-mint transition-colors duration-500 group-hover:bg-mint group-hover:text-ink">
@@ -26,7 +26,7 @@ function Channel({ icon: Icon, label, value, href, external, pending, wrap }) {
   );
   const cls = "group flex items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.02] p-4 transition-colors hover:border-white/25";
   if (href) return <a href={href} className={cls} {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>{inner}</a>;
-  return <div className={`${cls} ${pending ? "opacity-60" : ""}`}>{inner}</div>;
+  return <div className={cls}>{inner}</div>;
 }
 
 export default function Contact() {
@@ -49,17 +49,17 @@ export default function Contact() {
           <div id="channels" className="scroll-mt-28 lg:col-span-5">
             <ScrollReveal selector="[data-r]" y={30} stagger={0.08} className="space-y-3">
               <Eyebrow data-r className="mb-4">Reach us directly</Eyebrow>
-              <div data-r>
-                <Channel icon={Mail} label="Email" value={emailOk ? siteConfig.email : "Email address coming soon"} href={emailOk ? mailtoLink("Project enquiry") : null} pending={!emailOk} />
-              </div>
-              <div data-r>
-                <Channel icon={MessageCircle} label="WhatsApp" value={wa ? siteConfig.phone && isConfigured(siteConfig.phone) ? siteConfig.phone : "Chat with us" : "WhatsApp coming soon"} href={wa} external pending={!wa} />
-              </div>
+              {emailOk && (
+                <div data-r><Channel icon={Mail} label="Email" value={siteConfig.email} href={mailtoLink("Project enquiry")} /></div>
+              )}
+              {wa && (
+                <div data-r><Channel icon={MessageCircle} label="WhatsApp" value={isConfigured(siteConfig.phone) ? siteConfig.phone : "Chat with us"} href={wa} external /></div>
+              )}
               {telLink() && (
                 <div data-r><Channel icon={Phone} label="Phone" value={siteConfig.phone} href={telLink()} /></div>
               )}
               {isConfigured(siteConfig.address) ? (
-                <div data-r><Channel icon={MapPin} label="Address" value={siteConfig.address} wrap /></div>
+                <div data-r><Channel icon={MapPin} label="Headquarters" value={siteConfig.address} wrap /></div>
               ) : isConfigured(siteConfig.location) && (
                 <div data-r><Channel icon={MapPin} label="Location" value={siteConfig.location} /></div>
               )}
@@ -67,10 +67,12 @@ export default function Contact() {
                 <p className="flex items-start gap-3"><Clock className="mt-0.5 size-4 shrink-0 text-mint" aria-hidden="true" /> <span>{siteConfig.supportHours} · {siteConfig.responseTime}</span></p>
                 <p className="pl-7">{siteConfig.businessName}</p>
               </div>
-              <div data-r className="pt-6">
-                <p className="mb-4 text-sm font-semibold text-ivory">Follow along</p>
-                <SocialLinks />
-              </div>
+              {liveSocials().length > 0 && (
+                <div data-r className="pt-6">
+                  <p className="mb-4 text-sm font-semibold text-ivory">Follow along</p>
+                  <SocialLinks />
+                </div>
+              )}
               <div data-r className="pt-8">
                 <div className="rounded-[1.5rem] border border-white/10 bg-gradient-to-br from-surface to-ink p-6">
                   <GraduationCap className="size-6 text-mint" aria-hidden="true" />

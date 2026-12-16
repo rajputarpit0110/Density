@@ -202,7 +202,7 @@ function ContactCard() {
   const phone = isConfigured(siteConfig.phone) ? siteConfig.phone : null;
   const address = isConfigured(siteConfig.address) ? siteConfig.address : null;
   const rows = [
-    address && { icon: MapPin, label: "Address", value: address },
+    address && { icon: MapPin, label: "Headquarters", value: address },
     email && { icon: Mail, label: "Email", value: email, href: mailtoLink() },
     phone && { icon: Phone, label: "Phone", value: phone, href: telLink() },
     { icon: Clock, label: "Support hours", value: siteConfig.supportHours },

@@ -20,6 +20,7 @@ import { generalFaqs, serviceFaqs, careerFaqs } from "../src/data/faqs.js";
 import { internshipDomains } from "../src/data/internships.js";
 import { about } from "../src/data/about.js";
 import { projects } from "../src/data/projects.js";
+import { pricing } from "../src/data/pricing.js";
 import { mainNav, legalNav } from "../src/data/navigation.js";
 
 const DIST = join(dirname(fileURLToPath(import.meta.url)), "..", "dist");
@@ -60,6 +61,10 @@ const organization = {
   ...(sameAs.length && { sameAs }),
   ...((email || phone) && {
     contactPoint: [{ "@type": "ContactPoint", contactType: "customer support", ...(email && { email }), ...(phone && { telephone: phone }), areaServed: "IN", availableLanguage: ["English", "Hindi"] }],
+  }),
+  ...(isConfigured(siteConfig.address) && {
+    address: { "@type": "PostalAddress", addressLocality: "Noida", addressRegion: "Uttar Pradesh", addressCountry: "IN" },
+    areaServed: "IN",
   }),
   knowsAbout: services.map((s) => s.title),
 };
@@ -102,6 +107,8 @@ const bodies = {
     ${faqHtml(generalFaqs)}`,
   "/services": () => `
     ${services.map((s) => `<h2 id="${esc(s.id)}">${esc(s.title)}</h2><p>${esc(s.description)}</p>${list(s.deliverables)}`).join("")}
+    <h2 id="pricing">Pricing</h2>
+    ${pricing.map((p) => `<h3>${esc(p.title)}</h3><p>${esc(p.price || "One-time internship fee")} · ${esc(p.unit)}</p>${list(p.points)}`).join("")}
     ${faqHtml(serviceFaqs)}`,
   "/work": () => projects.map((p) => `<h2>${esc(p.title)}</h2><p>${esc(p.summary)}</p>`).join(""),
   "/about": () => `
@@ -118,7 +125,7 @@ const bodies = {
   "/contact": () => [
     email && `<p>Email: <a href="mailto:${esc(email)}">${esc(email)}</a></p>`,
     phone && `<p>Phone: ${esc(phone)}</p>`,
-    isConfigured(siteConfig.address) && `<p>Address: ${esc(siteConfig.address)}</p>`,
+    isConfigured(siteConfig.address) && `<p>Headquarters: ${esc(siteConfig.address)}</p>`,
     `<p>${esc(siteConfig.supportHours)}</p>`,
   ].filter(Boolean).join(""),
 };

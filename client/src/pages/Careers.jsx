@@ -1,6 +1,8 @@
 import { Link } from "react-router-dom";
 import { ArrowUpRight, BookOpen, Check, Hammer, Sprout, Users } from "lucide-react";
 import useDocumentMeta from "../hooks/useDocumentMeta";
+import useInternshipFee from "../hooks/useInternshipFee";
+import { formatInr } from "../lib/api";
 import PageHero from "../components/PageHero";
 import ApplyButton from "../components/ApplyButton";
 import Button from "../components/Button";
@@ -45,6 +47,7 @@ function HeroAside() {
 }
 
 export default function Careers() {
+  const fee = useInternshipFee();
   useDocumentMeta({ path: "/careers" });
 
   return (
@@ -120,7 +123,7 @@ export default function Careers() {
                     Pick the domain that excites you and tell us about yourself.
                   </p>
                   <p className="mt-4 max-w-xl leading-relaxed text-slate">
-                    The form takes just a few minutes. A one-time fee for the internship guide, digital learning material & internship certificate completes your submission, and our team reviews every application. You'll receive an internship certificate after completing your internship.
+                    The form takes just a few minutes. A one-time fee{fee ? ` of ${formatInr(fee)}` : ""} for the internship guide, digital learning material & internship certificate completes your submission, and our team reviews every application. You'll receive an internship certificate after completing your internship.
                   </p>
                 </div>
                 <div className="lg:col-span-5 lg:flex lg:justify-end">

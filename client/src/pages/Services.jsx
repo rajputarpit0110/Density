@@ -1,4 +1,7 @@
-import { ArrowDownRight } from "lucide-react";
+import { ArrowDownRight, Check } from "lucide-react";
+import useInternshipFee from "../hooks/useInternshipFee";
+import { formatInr } from "../lib/api";
+import { pricing } from "../data/pricing";
 import useDocumentMeta from "../hooks/useDocumentMeta";
 import PageHero from "../components/PageHero";
 import CTASection from "../components/CTASection";
@@ -15,6 +18,7 @@ import MobileServiceNav from "../sections/services/MobileServiceNav";
 
 export default function Services() {
   useDocumentMeta({ path: "/services" });
+  const fee = useInternshipFee();
 
   return (
     <>
@@ -73,11 +77,46 @@ export default function Services() {
         </div>
       </section>
 
-      <Process index="08" />
+      {/* Pricing */}
+      <section id="pricing" className="relative scroll-mt-24 border-t border-white/[0.07] py-16 sm:py-32" aria-labelledby="pricing-title">
+        <div className="container-x">
+          <SectionHeading
+            id="pricing-title"
+            index="08"
+            eyebrow="Pricing"
+            title={["Clear Pricing.", [{ text: "No " }, { text: "Surprises.", className: "text-mint" }]]}
+            subtitle="Client projects are priced on scope with a written quote up front. The internship programme has one fixed, one-time fee."
+          />
+          <ScrollReveal as="ul" selector="li" y={40} stagger={0.1} className="mt-10 grid gap-3 sm:mt-16 sm:gap-4 md:grid-cols-2">
+            {pricing.map((p, i) => (
+              <li key={p.title} className={`flex flex-col rounded-[1.75rem] p-7 sm:p-10 ${i === 1 ? "bg-mint text-ink" : "border border-white/10 bg-surface"}`}>
+                <p className={`text-sm font-semibold ${i === 1 ? "text-ink/70" : "text-slate"}`}>{p.title}</p>
+                <p className="mt-3 font-display text-3xl font-semibold tracking-tight sm:text-5xl">
+                  {p.internship ? (fee ? formatInr(fee) : "One-time fee") : p.price}
+                </p>
+                <p className={`mt-2 text-sm ${i === 1 ? "text-ink/70" : "text-slate"}`}>{p.unit}</p>
+                <ul className="mt-6 space-y-2.5 text-sm sm:text-base">
+                  {p.points.map((pt) => (
+                    <li key={pt} className="flex gap-3">
+                      <Check className={`mt-0.5 size-4 shrink-0 ${i === 1 ? "text-ink" : "text-mint"}`} strokeWidth={3} aria-hidden="true" />
+                      <span>{pt}</span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="mt-8">
+                  <Button to={p.to} variant={i === 1 ? "dark" : undefined} size="md">{p.cta}</Button>
+                </div>
+              </li>
+            ))}
+          </ScrollReveal>
+        </div>
+      </section>
+
+      <Process index="09" />
       <FAQ
         id="services-faq"
         items={serviceFaqs}
-        index="09"
+        index="10"
         eyebrow="Services FAQ"
         title={["Good Questions.", "Straight Answers."]}
         subtitle="Still unsure about something? Ask us directly — we're happy to help."
