@@ -378,9 +378,8 @@ function ApplyForm() {
 const groupTone = {
   Engineering: "text-cobalt",
   AI: "text-[#5f8a12]",
+  Data: "text-[#0e7490]",
   Design: "text-[#c2410c]",
-  Creative: "text-[#be185d]",
-  Growth: "text-graphite",
 };
 
 const shellCls = "flex h-12 w-full items-center rounded-xl border border-ink/12 bg-white text-base text-ink transition-[border-color,box-shadow] focus-within:border-cobalt focus-within:ring-4 focus-within:ring-cobalt/15 focus:border-cobalt focus:outline-none focus:ring-4 focus:ring-cobalt/15";

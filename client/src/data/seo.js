@@ -37,7 +37,7 @@ export const seoPages = {
   "/careers": {
     title: "Internships & Careers | Density IT Solutions",
     description:
-      "Apply for an internship at Density IT Solutions in web, mobile, UI/UX, graphic design, video, AI & automation, digital marketing or business development.",
+      "Apply for an internship at Density IT Solutions in web, full stack, mobile app development, AI/ML, data science, AI & automation or UI/UX design.",
     heading: "Careers & Internships at Density IT Solutions",
   },
   "/careers/apply": {

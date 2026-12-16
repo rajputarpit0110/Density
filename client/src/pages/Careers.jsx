@@ -26,9 +26,8 @@ const pillars = [
 const groupTone = {
   Engineering: "text-cobalt",
   AI: "text-[#6b8f1f]",
+  Data: "text-[#0e7490]",
   Design: "text-[#c2410c]",
-  Creative: "text-[#be185d]",
-  Growth: "text-graphite",
 };
 
 function HeroAside() {
@@ -79,7 +78,7 @@ export default function Careers() {
             />
             <ScrollReveal className="lg:col-span-5" y={20}>
               <p className="text-pretty text-base sm:text-lg leading-relaxed text-graphite">
-                Looking to gain practical experience, work on real projects, and develop industry-relevant skills? Apply to join our team and explore opportunities across technology, design, creative production, and AI.
+                Looking to gain practical experience, work on real projects, and develop industry-relevant skills? Apply to join our team and explore opportunities across software development, AI/ML, data science and UI/UX design.
               </p>
             </ScrollReveal>
           </div>

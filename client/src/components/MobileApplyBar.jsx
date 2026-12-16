@@ -37,7 +37,7 @@ export default function MobileApplyBar() {
       <div className="flex items-center gap-3 rounded-[1.4rem] border border-white/10 bg-ink/90 p-2 pl-4 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.7)] backdrop-blur-xl">
         <p className="min-w-0 flex-1 text-[0.8rem] font-semibold leading-tight text-ivory">
           Internships open
-          <span className="block text-[0.7rem] font-medium text-slate">Web · Design · Video · AI · Growth</span>
+          <span className="block text-[0.7rem] font-medium text-slate">Web · App · AI/ML · Data · UI/UX</span>
         </p>
         <ApplyButton size="md" noteTone="dark">Apply Now</ApplyButton>
       </div>

@@ -59,7 +59,7 @@ export const whoCanApply = [
   "College & university students",
   "Recent graduates and freshers",
   "Self-taught learners and bootcamp grads",
-  "Career switchers exploring tech or creative work",
+  "Career switchers exploring tech, AI or data",
   "Aspiring developers, designers, editors and marketers",
   "Anyone curious about AI and modern technology",
 ];
