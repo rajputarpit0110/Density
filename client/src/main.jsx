@@ -1,3 +1,4 @@
+import "./lib/cleanUrl"; // must run before the router is created
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./lib/gsap";
