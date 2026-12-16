@@ -130,7 +130,11 @@ const bodies = {
   ].filter(Boolean).join(""),
 };
 
+/* The shell is visually hidden (still in the HTML for search engines) so it does not flash
+   before React mounts and replaces it; with JavaScript off, <noscript> shows it. */
 const shell = (path, page) => `
+<style>[data-prerendered]{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}</style>
+<noscript><style>[data-prerendered]{position:static;width:auto;height:auto;overflow:visible;clip-path:none;white-space:normal}</style></noscript>
 <div data-prerendered style="max-width:72rem;margin:0 auto;padding:2rem 1.25rem;color:#f5f4f0;background:#0b1020;font-family:Manrope,system-ui,sans-serif;line-height:1.6">
   <header>
     <a href="/" style="color:#f5f4f0;font-weight:700;text-decoration:none">${esc(NAME)}</a>
