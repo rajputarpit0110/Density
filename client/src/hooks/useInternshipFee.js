@@ -1,15 +1,20 @@
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 
-/** The current internship fee in ₹ (set by the admin), or null until loaded / if the API is unreachable. */
-export default function useInternshipFee() {
-  const [fee, setFee] = useState(null);
+/** /internship/config from the API (fee, coupon terms…), or null until loaded / if the API is unreachable. */
+export function useInternshipConfig() {
+  const [config, setConfig] = useState(null);
   useEffect(() => {
     const ctrl = new AbortController();
     api("/internship/config", { signal: ctrl.signal })
-      .then((c) => setFee(c.feeInr ?? null))
+      .then(setConfig)
       .catch(() => {});
     return () => ctrl.abort();
   }, []);
-  return fee;
+  return config;
+}
+
+/** The current internship fee in ₹ (set by the admin), or null until loaded / if the API is unreachable. */
+export default function useInternshipFee() {
+  return useInternshipConfig()?.feeInr ?? null;
 }

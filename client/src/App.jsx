@@ -12,6 +12,7 @@ const Contact = lazy(() => import("./pages/Contact"));
 const Legal = lazy(() => import("./pages/Legal"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const Apply = lazy(() => import("./pages/Apply"));
+const Ambassador = lazy(() => import("./pages/Ambassador"));
 const Admin = lazy(() => import("./pages/Admin"));
 
 const page = (el) => <Suspense fallback={<div className="min-h-screen" />}>{el}</Suspense>;
@@ -31,6 +32,7 @@ const router = createBrowserRouter([
           { path: "/about", element: page(<About />) },
           { path: "/careers", element: page(<Careers />) },
           { path: "/careers/apply", element: page(<Apply />) },
+          { path: "/careers/campus-ambassador", element: page(<Ambassador />) },
           { path: "/contact", element: page(<Contact />) },
           { path: "/privacy", element: page(<Legal kind="privacy" />) },
           { path: "/terms", element: page(<Legal kind="terms" />) },

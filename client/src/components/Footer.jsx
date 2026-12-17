@@ -48,6 +48,7 @@ export default function Footer() {
               <Col title="Careers">
                 <li><Link to="/careers" className={linkCls}>Open opportunities</Link></li>
                 <li><Link to="/careers#internships" className={linkCls}>Instant internship</Link></li>
+                <li><Link to="/careers/campus-ambassador" className={linkCls}>Campus ambassador</Link></li>
               </Col>
               <Col title="Contact">
                 <li>

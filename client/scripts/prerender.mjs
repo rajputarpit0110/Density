@@ -21,6 +21,7 @@ import { internshipDomains } from "../src/data/internships.js";
 import { about } from "../src/data/about.js";
 import { projects } from "../src/data/projects.js";
 import { pricing } from "../src/data/pricing.js";
+import { ambassadorSteps, ambassadorPerks, ambassadorRules, ambassadorFaqs, defaultTerms } from "../src/data/ambassador.js";
 import { mainNav, legalNav } from "../src/data/navigation.js";
 
 const DIST = join(dirname(fileURLToPath(import.meta.url)), "..", "dist");
@@ -119,8 +120,18 @@ const bodies = {
   "/careers": () => `
     <h2>Internship domains</h2>
     ${internshipDomains.map((d) => `<h3><a href="/careers/apply?domain=${encodeURIComponent(d.title)}">${esc(d.title)}</a></h3>${list(d.learn)}`).join("")}
-    <p><a href="/careers/apply">Apply for an internship</a></p>
+    <p><a href="/careers/apply">Apply for an internship</a> · <a href="/careers/campus-ambassador">Become a campus ambassador</a></p>
     ${faqHtml(careerFaqs)}`,
+  "/careers/campus-ambassador": () => {
+    const fill = (t) => t.replaceAll("{discount}", defaultTerms.discountPercent).replaceAll("{reward}", defaultTerms.rewardPercent);
+    return `
+    <h2>Why join</h2>
+    ${ambassadorPerks.map((p) => `<h3>${esc(fill(p.title))}</h3><p>${esc(fill(p.text))}</p>`).join("")}
+    <h2>How it works</h2>
+    ${ambassadorSteps.map((s) => `<h3>${esc(s.title)}</h3><p>${esc(s.text)}</p>`).join("")}
+    <h2>Programme rules</h2>${list(ambassadorRules)}
+    ${faqHtml(ambassadorFaqs)}`;
+  },
   "/careers/apply": () => `<h2>Internship domains</h2>${list(internshipDomains.map((d) => d.title))}`,
   "/contact": () => [
     email && `<p>Email: <a href="mailto:${esc(email)}">${esc(email)}</a></p>`,
@@ -182,6 +193,7 @@ function renderPage(path, canonicalPath) {
     canonicalPath === "/" && jsonLd(faqPage(generalFaqs)),
     canonicalPath === "/services" && jsonLd(faqPage(serviceFaqs)),
     canonicalPath === "/careers" && jsonLd(faqPage(careerFaqs)),
+    canonicalPath === "/careers/campus-ambassador" && jsonLd(faqPage(ambassadorFaqs)),
   ].filter(Boolean).join("\n    ");
   html = setTag(html, /<\/head>/, `    ${extra}\n  </head>`);
   html = setTag(html, /<div id="root"><\/div>/, `<div id="root">${shell(canonicalPath, page)}</div>`);

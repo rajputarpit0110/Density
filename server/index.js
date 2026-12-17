@@ -4,6 +4,8 @@
  *  • Internship applications with Razorpay payment (application is only
  *    marked "paid"/submitted after the payment signature is verified)
  *  • Admin API: sign in, see applications & counts, change the fee, export CSV
+ *  • Campus ambassadors: sign up for a personal code; students who use it get a
+ *    discount and the ambassador earns a reward per successful registration
  *  • Runs separately from the website (../client); allowed website origins are
  *    set with CLIENT_ORIGIN
  *
@@ -23,6 +25,7 @@ const PORT = Number(process.env.PORT || 8787);
 const DOMAINS = internshipDomains.map((d) => d.title);
 const MIN_FEE = 1;
 const MAX_FEE = 100000;
+const MAX_PERCENT = 50; // cap for the student discount and the ambassador reward
 
 const app = express();
 app.disable("x-powered-by");
@@ -131,6 +134,8 @@ const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).cat
 const str = (v) => (typeof v === "string" ? v.trim() : "");
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const URL_RE = /^https?:\/\/[^\s]+\.[^\s]+$/i;
+const PHONE_RE = /^(\+?91)?[6-9]\d{9}$/;
+const UPI_RE = /^[a-z0-9._-]{2,64}@[a-z][a-z0-9]{1,63}$/i;
 
 function validateApplication(body) {
   const f = {
@@ -146,7 +151,7 @@ function validateApplication(body) {
   const errors = {};
   if (f.fullName.length < 2 || f.fullName.length > 80) errors.fullName = "Please enter your full name.";
   if (!EMAIL_RE.test(f.email) || f.email.length > 120) errors.email = "Please enter a valid email address.";
-  if (!/^(\+?91)?[6-9]\d{9}$/.test(f.phone)) errors.phone = "Please enter a valid 10-digit mobile number.";
+  if (!PHONE_RE.test(f.phone)) errors.phone = "Please enter a valid 10-digit mobile number.";
   if (f.city.length < 2 || f.city.length > 60) errors.city = "Please enter your city.";
   if (f.college.length < 2 || f.college.length > 120) errors.college = "Please enter your college or organisation.";
   if (f.course.length < 2 || f.course.length > 80) errors.course = "Please enter your course and year.";
@@ -155,6 +160,42 @@ function validateApplication(body) {
   if (body.consent !== true) errors.consent = "Please confirm you have read and agree to the terms above.";
   return { form: f, errors };
 }
+
+function validateAmbassador(body) {
+  const f = {
+    fullName: str(body.fullName),
+    email: str(body.email).toLowerCase(),
+    phone: str(body.phone).replace(/[\s-]/g, ""),
+    college: str(body.college),
+    course: str(body.course),
+    city: str(body.city),
+    upiId: str(body.upiId).toLowerCase(),
+  };
+  const errors = {};
+  if (f.fullName.length < 2 || f.fullName.length > 80) errors.fullName = "Please enter your full name.";
+  if (!EMAIL_RE.test(f.email) || f.email.length > 120) errors.email = "Please enter a valid email address.";
+  if (!PHONE_RE.test(f.phone)) errors.phone = "Please enter a valid 10-digit mobile number.";
+  if (f.college.length < 2 || f.college.length > 120) errors.college = "Please enter your college name.";
+  if (f.course.length < 2 || f.course.length > 80) errors.course = "Please enter your course and year.";
+  if (f.city.length < 2 || f.city.length > 60) errors.city = "Please enter your city.";
+  if (!UPI_RE.test(f.upiId)) errors.upiId = "Please enter a valid UPI ID, e.g. name@okaxis";
+  if (body.consent !== true) errors.consent = "Please confirm you agree to the programme terms.";
+  return { form: f, errors };
+}
+
+/** Public view of the discount/reward rules, worked out for the current fee. */
+function couponTerms(settings) {
+  const p = store.priceFor(settings, true);
+  return {
+    discountPercent: settings.studentDiscountPercent,
+    rewardPercent: settings.ambassadorRewardPercent,
+    discountInr: p.discountInr,
+    payableWithCodeInr: p.payableInr,
+    rewardInr: p.rewardInr,
+  };
+}
+
+const maskUpi = (upi) => upi.replace(/^(.{2}).*(@.*)$/, (_, a, b) => `${a}•••${b}`);
 
 /* ── Public API ── */
 app.get("/api/health", (req, res) => res.json({ ok: true }));
@@ -166,6 +207,51 @@ app.get("/api/internship/config", wrap(async (req, res) => {
     applicationsOpen: s.applicationsOpen,
     paymentsEnabled: isRazorpayConfigured(),
     domains: DOMAINS,
+    coupon: couponTerms(s),
+  });
+}));
+
+/* ── Coupon codes & campus ambassadors ── */
+const ambassadorLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 20 });
+
+app.get("/api/coupon/:code", rateLimit({ windowMs: 10 * 60 * 1000, max: 40 }), wrap(async (req, res) => {
+  const amb = await store.findActiveCode(req.params.code);
+  if (!amb) return res.status(404).json({ error: "This code isn't valid. Please check it and try again." });
+  const settings = await store.getSettings();
+  const p = store.priceFor(settings, true);
+  res.json({ code: amb.code, discountPercent: settings.studentDiscountPercent, feeInr: p.feeInr, discountInr: p.discountInr, payableInr: p.payableInr });
+}));
+
+app.post("/api/ambassador/register", ambassadorLimiter, wrap(async (req, res) => {
+  const { form, errors } = validateAmbassador(req.body || {});
+  if (Object.keys(errors).length) return res.status(400).json({ error: "Please fix the highlighted fields.", fields: errors });
+  const result = await store.createAmbassador(form);
+  if (result.duplicate) {
+    const field = result.duplicate;
+    return res.status(409).json({
+      error: "You're already registered as an ambassador. Use “Find my code” with your email and mobile number.",
+      fields: { [field]: `This ${field === "email" ? "email" : "mobile number"} is already registered.` },
+    });
+  }
+  const settings = await store.getSettings();
+  res.status(201).json({ code: result.ambassador.code, name: result.ambassador.fullName, ...couponTerms(settings) });
+}));
+
+app.post("/api/ambassador/me", ambassadorLimiter, wrap(async (req, res) => {
+  const email = str(req.body?.email).toLowerCase();
+  const phone = str(req.body?.phone).replace(/[\s-]/g, "");
+  if (!EMAIL_RE.test(email) || !PHONE_RE.test(phone)) return res.status(400).json({ error: "Enter the email and mobile number you registered with." });
+  const found = await store.findAmbassadorByLogin(email, phone);
+  if (!found) return res.status(404).json({ error: "No ambassador found with this email and mobile number." });
+  const { ambassador: a, stats, referrals } = found;
+  res.json({
+    code: a.code,
+    name: a.fullName,
+    active: a.status === "active",
+    upiId: maskUpi(a.upiId),
+    stats,
+    referrals,
+    ...couponTerms(await store.getSettings()),
   });
 }));
 
@@ -177,13 +263,25 @@ app.post("/api/internship/order", rateLimit({ windowMs: 10 * 60 * 1000, max: 15 
   const { form, errors } = validateApplication(req.body || {});
   if (Object.keys(errors).length) return res.status(400).json({ error: "Please fix the highlighted fields.", fields: errors });
 
-  const feeInr = settings.feeInr;
+  // Optional ambassador code: the student pays less and the ambassador is credited once paid.
+  let coupon = null;
+  if (str(req.body.couponCode)) {
+    const amb = await store.findActiveCode(req.body.couponCode);
+    if (!amb) return res.status(400).json({ error: "Please fix the highlighted fields.", fields: { couponCode: "This code isn't valid. Remove it or check the spelling." } });
+    if (amb.email === form.email || amb.phone.slice(-10) === form.phone.slice(-10)) {
+      return res.status(400).json({ error: "Please fix the highlighted fields.", fields: { couponCode: "You can't use your own ambassador code." } });
+    }
+    const p = store.priceFor(settings, true);
+    coupon = { code: amb.code, discountInr: p.discountInr, rewardInr: p.rewardInr };
+  }
+
+  const feeInr = settings.feeInr - (coupon?.discountInr || 0);
   const order = await createOrder({
     amountInr: feeInr,
     receipt: `int_${Date.now()}`,
-    notes: { purpose: "Internship guide & digital material", email: form.email, domain: form.domain },
+    notes: { purpose: "Internship guide & digital material", email: form.email, domain: form.domain, ...(coupon ? { code: coupon.code } : {}) },
   });
-  const application = await store.createPendingApplication({ form, feeInr, orderId: order.id });
+  const application = await store.createPendingApplication({ form, feeInr, orderId: order.id, coupon });
 
   res.json({
     keyId: razorpayKeyId,
@@ -191,6 +289,7 @@ app.post("/api/internship/order", rateLimit({ windowMs: 10 * 60 * 1000, max: 15 
     amount: order.amount,
     currency: order.currency,
     feeInr,
+    discountInr: coupon?.discountInr || 0,
     reference: application.reference,
     prefill: { name: form.fullName, email: form.email, contact: form.phone },
   });
@@ -222,7 +321,7 @@ app.post("/api/admin/login", rateLimit({ windowMs: 15 * 60 * 1000, max: 10 }), (
 const TIME_ZONE = process.env.APP_TIMEZONE || "Asia/Kolkata";
 const dayKey = (date) => new Date(date).toLocaleDateString("en-CA", { timeZone: TIME_ZONE }); // YYYY-MM-DD
 
-function summarise(apps, settings) {
+function summarise(apps, settings, ambassadors) {
   const paid = apps.filter((a) => a.status === "paid");
   const todayKey = dayKey(Date.now());
   const byDomain = Object.fromEntries(DOMAINS.map((d) => [d, 0]));
@@ -245,11 +344,18 @@ function summarise(apps, settings) {
     },
     byDomain,
     last7,
+    ambassadors: {
+      total: ambassadors.length,
+      registrations: ambassadors.reduce((s, a) => s + a.stats.registrations, 0),
+      earnedInr: ambassadors.reduce((s, a) => s + a.stats.earnedInr, 0),
+      dueInr: ambassadors.reduce((s, a) => s + Math.max(0, a.stats.balanceInr), 0),
+    },
+    storage: store.storageKind,
   };
 }
 
 app.get("/api/admin/summary", requireAdmin, wrap(async (req, res) => {
-  res.json(summarise(await store.listApplications(), await store.getSettings()));
+  res.json(summarise(await store.listApplications(), await store.getSettings(), await store.listAmbassadors()));
 }));
 
 app.get("/api/admin/applications", requireAdmin, wrap(async (req, res) => {
@@ -266,6 +372,12 @@ app.put("/api/admin/settings", requireAdmin, wrap(async (req, res) => {
     patch.feeInr = fee;
   }
   if (req.body?.applicationsOpen !== undefined) patch.applicationsOpen = Boolean(req.body.applicationsOpen);
+  for (const key of ["studentDiscountPercent", "ambassadorRewardPercent"]) {
+    if (req.body?.[key] === undefined) continue;
+    const n = Number(req.body[key]);
+    if (!Number.isInteger(n) || n < 0 || n > MAX_PERCENT) return res.status(400).json({ error: `Percentages must be whole numbers from 0 to ${MAX_PERCENT}.` });
+    patch[key] = n;
+  }
   res.json({ settings: await store.updateSettings(patch) });
 }));
 
@@ -276,7 +388,7 @@ app.delete("/api/admin/applications/:id", requireAdmin, wrap(async (req, res) =>
   res.status(result === "deleted" ? 200 : 404).json({ ok: result === "deleted" });
 }));
 
-const CSV_COLS = ["reference", "status", "fullName", "email", "phone", "city", "college", "course", "domain", "portfolio", "feeInr", "paymentId", "orderId", "createdAt", "paidAt"];
+const CSV_COLS = ["reference", "status", "fullName", "email", "phone", "city", "college", "course", "domain", "portfolio", "feeInr", "couponCode", "discountInr", "paymentId", "orderId", "createdAt", "paidAt"];
 const csvCell = (v) => {
   let s = v == null ? "" : String(v);
   if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; // stop spreadsheet formula injection
@@ -288,6 +400,64 @@ app.get("/api/admin/applications.csv", requireAdmin, wrap(async (req, res) => {
   const csv = [CSV_COLS.join(","), ...rows.map((a) => CSV_COLS.map((c) => csvCell(a[c])).join(","))].join("\r\n");
   res.set({ "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="internship-applications-${new Date().toISOString().slice(0, 10)}.csv"` });
   res.send("﻿" + csv);
+}));
+
+/* ── Admin: campus ambassadors ── */
+const toInr = (v) => (v === undefined || v === null || v === "" ? undefined : Number(v));
+const validInr = (n) => Number.isInteger(n) && n >= 0 && n <= MAX_FEE;
+
+app.get("/api/admin/ambassadors", requireAdmin, wrap(async (req, res) => {
+  res.json({ ambassadors: await store.listAmbassadors() });
+}));
+
+app.put("/api/admin/ambassadors/:id", requireAdmin, wrap(async (req, res) => {
+  const status = str(req.body?.status);
+  if (!["active", "blocked"].includes(status)) return res.status(400).json({ error: "Status must be active or blocked." });
+  const amb = await store.setAmbassadorStatus(req.params.id, status);
+  if (!amb) return res.status(404).json({ error: "Ambassador not found." });
+  res.json({ ok: true });
+}));
+
+// A registration paid outside the website (Google Form + UPI) that used this ambassador's code.
+app.post("/api/admin/ambassadors/:id/referrals", requireAdmin, wrap(async (req, res) => {
+  const studentName = str(req.body?.studentName);
+  const note = str(req.body?.note);
+  if (studentName.length < 2 || studentName.length > 80) return res.status(400).json({ error: "Enter the student's name." });
+  if (note.length > 120) return res.status(400).json({ error: "Keep the note under 120 characters." });
+  const p = store.priceFor(await store.getSettings(), true);
+  const amountInr = toInr(req.body?.amountInr) ?? p.payableInr;
+  const rewardInr = toInr(req.body?.rewardInr) ?? p.rewardInr;
+  if (!validInr(amountInr) || !validInr(rewardInr)) return res.status(400).json({ error: "Amounts must be whole rupees." });
+  const ref = await store.addManualReferral(req.params.id, { studentName, note, amountInr, rewardInr });
+  if (!ref) return res.status(404).json({ error: "Ambassador not found." });
+  res.status(201).json({ referral: ref });
+}));
+
+app.delete("/api/admin/referrals/:id", requireAdmin, wrap(async (req, res) => {
+  res.status((await store.deleteReferral(req.params.id)) ? 200 : 404).json({ ok: true });
+}));
+
+app.post("/api/admin/ambassadors/:id/payouts", requireAdmin, wrap(async (req, res) => {
+  const amountInr = toInr(req.body?.amountInr);
+  const note = str(req.body?.note);
+  if (!validInr(amountInr) || amountInr < 1) return res.status(400).json({ error: "Enter the amount paid in whole rupees." });
+  if (note.length > 120) return res.status(400).json({ error: "Keep the note under 120 characters." });
+  const payout = await store.addPayout(req.params.id, { amountInr, note });
+  if (!payout) return res.status(404).json({ error: "Ambassador not found." });
+  res.status(201).json({ payout });
+}));
+
+app.delete("/api/admin/payouts/:id", requireAdmin, wrap(async (req, res) => {
+  res.status((await store.deletePayout(req.params.id)) ? 200 : 404).json({ ok: true });
+}));
+
+const AMB_COLS = ["code", "status", "fullName", "email", "phone", "college", "course", "city", "upiId", "registrations", "earnedInr", "paidOutInr", "balanceInr", "createdAt"];
+
+app.get("/api/admin/ambassadors.csv", requireAdmin, wrap(async (req, res) => {
+  const rows = (await store.listAmbassadors()).map((a) => ({ ...a, ...a.stats }));
+  const csv = [AMB_COLS.join(","), ...rows.map((a) => AMB_COLS.map((c) => csvCell(a[c])).join(","))].join("\r\n");
+  res.set({ "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="campus-ambassadors-${new Date().toISOString().slice(0, 10)}.csv"` });
+  res.send("\ufeff" + csv);
 }));
 
 app.use("/api", (req, res) => res.status(404).json({ error: "Not found" }));
@@ -328,4 +498,7 @@ app.listen(PORT, () => {
   if (ENFORCE_ORIGIN) console.log(`  Allowed website origin(s): ${ALLOWED_ORIGINS.join(", ")}`);
   else console.warn("  ⚠ CLIENT_ORIGIN not set — requests from any website are accepted (fine for local development; set it in production)");
   startKeepAlive();
+  store.ready()
+    .then(() => console.log(`  Data: ${store.storageKind === "mongodb" ? "MongoDB" : "local file (set MONGODB_URI in production — Render's free disk is wiped on deploy)"}`))
+    .catch((err) => console.error("  ✖ Couldn't open the data store:", err.message));
 });

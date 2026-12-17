@@ -16,7 +16,7 @@
 export const internshipApplication = {
   /** While this is set, every "Apply" button opens this external form (e.g. a Google Form)
       instead of the on-site form with Razorpay. Set it to "" to switch back to the website form. */
-  externalFormUrl: "https://forms.gle/7pNg9LptXUQAvETR8",
+  externalFormUrl: "",
   /** What the one-time fee covers — shown on the application form. */
   feeCovers: [
     "Internship guide for your chosen domain",

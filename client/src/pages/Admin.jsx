@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   AlertTriangle, CalendarClock, ChevronDown, Download, IndianRupee, Loader2, LogOut,
-  RefreshCw, Search, Trash2, Users, Hourglass,
+  RefreshCw, Search, Trash2, Users, Hourglass, Ticket, Plus, Wallet, Ban, CircleCheck,
 } from "lucide-react";
 import { LogoMark } from "../components/Logo";
 import { api, API_BASE, formatInr } from "../lib/api";
@@ -86,6 +86,7 @@ function Login({ onToken }) {
 function Dashboard({ token, onSignOut }) {
   const [summary, setSummary] = useState(null);
   const [apps, setApps] = useState([]);
+  const [ambassadors, setAmbassadors] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -105,9 +106,10 @@ function Dashboard({ token, onSignOut }) {
     setLoading(true);
     setError("");
     try {
-      const [s, a] = await Promise.all([call("/admin/summary"), call("/admin/applications")]);
+      const [s, a, amb] = await Promise.all([call("/admin/summary"), call("/admin/applications"), call("/admin/ambassadors")]);
       setSummary(s);
       setApps(a.applications);
+      setAmbassadors(amb.ambassadors);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -117,13 +119,15 @@ function Dashboard({ token, onSignOut }) {
 
   useEffect(() => { load(); }, [load]);
 
-  async function downloadCsv(all) {
+  async function downloadCsv(all, kind = "applications") {
     try {
-      const res = await fetch(`${API_BASE}/api/admin/applications.csv${all ? "?all=1" : ""}`, { headers: { Authorization: `Bearer ${token}` } });
+      const file = kind === "ambassadors" ? "ambassadors.csv" : `applications.csv${all ? "?all=1" : ""}`;
+      const res = await fetch(`${API_BASE}/api/admin/${file}`, { headers: { Authorization: `Bearer ${token}` } });
       if (res.status === 401) return onSignOut();
       if (!res.ok) throw new Error("Export failed");
       const url = URL.createObjectURL(await res.blob());
-      const a = Object.assign(document.createElement("a"), { href: url, download: `internship-applications-${new Date().toISOString().slice(0, 10)}.csv` });
+      const name = kind === "ambassadors" ? "campus-ambassadors" : "internship-applications";
+      const a = Object.assign(document.createElement("a"), { href: url, download: `${name}-${new Date().toISOString().slice(0, 10)}.csv` });
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {
@@ -162,6 +166,9 @@ function Dashboard({ token, onSignOut }) {
         {summary && !summary.paymentsEnabled && (
           <Alert>Razorpay keys aren't set, so applicants can't pay yet. Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET to the server's .env and restart it.</Alert>
         )}
+        {summary?.storage === "file" && !["localhost", "127.0.0.1"].includes(window.location.hostname) && (
+          <Alert>Data is being saved to the server's local file, which Render's free plan wipes on every deploy. Add MONGODB_URI to the server's environment to keep applications and ambassadors safe.</Alert>
+        )}
 
         {!summary && loading ? (
           <div className="grid h-60 place-items-center text-graphite"><Loader2 className="size-6 animate-spin" aria-label="Loading" /></div>
@@ -185,6 +192,7 @@ function Dashboard({ token, onSignOut }) {
             </div>
 
             <Applications apps={apps} onCsv={downloadCsv} onDelete={remove} />
+            <Ambassadors list={ambassadors} totals={summary.ambassadors} settings={summary.settings} call={call} onChanged={load} onCsv={() => downloadCsv(false, "ambassadors")} onError={setError} />
           </>
         ) : null}
       </main>
@@ -195,19 +203,30 @@ function Dashboard({ token, onSignOut }) {
 function Settings({ settings, call, onSaved }) {
   const [fee, setFee] = useState(String(settings.feeInr));
   const [open, setOpen] = useState(settings.applicationsOpen);
+  const [discount, setDiscount] = useState(String(settings.studentDiscountPercent));
+  const [reward, setReward] = useState(String(settings.ambassadorRewardPercent));
   const [state, setState] = useState({ busy: false, msg: "", err: false });
 
-  useEffect(() => { setFee(String(settings.feeInr)); setOpen(settings.applicationsOpen); }, [settings]);
+  useEffect(() => {
+    setFee(String(settings.feeInr));
+    setOpen(settings.applicationsOpen);
+    setDiscount(String(settings.studentDiscountPercent));
+    setReward(String(settings.ambassadorRewardPercent));
+  }, [settings]);
 
-  const dirty = Number(fee) !== settings.feeInr || open !== settings.applicationsOpen;
+  const dirty = Number(fee) !== settings.feeInr || open !== settings.applicationsOpen
+    || Number(discount) !== settings.studentDiscountPercent || Number(reward) !== settings.ambassadorRewardPercent;
 
   async function save(e) {
     e.preventDefault();
     const n = Number(fee);
     if (!Number.isInteger(n) || n < 1) return setState({ busy: false, msg: "Enter a whole number of rupees (1 or more).", err: true });
+    const d = Number(discount);
+    const r = Number(reward);
+    if (![d, r].every((x) => Number.isInteger(x) && x >= 0 && x <= 50)) return setState({ busy: false, msg: "Percentages must be whole numbers from 0 to 50.", err: true });
     setState({ busy: true, msg: "", err: false });
     try {
-      await call("/admin/settings", { method: "PUT", body: { feeInr: n, applicationsOpen: open } });
+      await call("/admin/settings", { method: "PUT", body: { feeInr: n, applicationsOpen: open, studentDiscountPercent: d, ambassadorRewardPercent: r } });
       setState({ busy: false, msg: "Saved. New applicants will see the updated fee.", err: false });
       onSaved();
     } catch (err) {
@@ -233,6 +252,22 @@ function Settings({ settings, call, onSaved }) {
           onChange={(e) => setFee(e.target.value)}
           className="h-full w-full bg-transparent px-2 text-lg font-semibold tabular-nums focus:outline-none"
         />
+      </div>
+
+      <div className="mt-5 grid grid-cols-2 gap-3">
+        {[
+          ["disc", "Code discount", "Student saves", discount, setDiscount],
+          ["rew", "Ambassador reward", "Per registration", reward, setReward],
+        ].map(([id, label, hint, value, setValue]) => (
+          <div key={id}>
+            <label htmlFor={id} className="block text-sm font-semibold text-ivory/90">{label}</label>
+            <p className="text-xs text-slate">{hint}</p>
+            <div className="mt-2 flex h-11 items-center rounded-xl border border-white/15 bg-white/[0.04] focus-within:border-mint">
+              <input id={id} type="number" inputMode="numeric" min={0} max={50} step={1} value={value} onChange={(e) => setValue(e.target.value)} className="h-full w-full bg-transparent pl-4 font-semibold tabular-nums focus:outline-none" />
+              <span className="pr-4 text-slate">%</span>
+            </div>
+          </div>
+        ))}
       </div>
 
       <label className="mt-5 flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-white/10 p-4">
@@ -318,7 +353,8 @@ function Applications({ apps, onCsv, onDelete }) {
                       <Field label="City" value={a.city} />
                       <Field label="College / organisation" value={a.college} />
                       <Field label="Course & year" value={a.course} />
-                      <Field label="Fee" value={formatInr(a.feeInr)} />
+                      <Field label="Fee paid" value={formatInr(a.feeInr)} />
+                      {a.couponCode && <Field label="Ambassador code" value={`${a.couponCode} (−${formatInr(a.discountInr)})`} />}
                       <Field label="Portfolio" value={a.portfolio ? <a href={a.portfolio} target="_blank" rel="noopener noreferrer nofollow" className="break-all underline underline-offset-2">{a.portfolio}</a> : "—"} />
                       <Field label="Payment ID" value={a.paymentId || "—"} />
                       <Field label="Started" value={new Date(a.createdAt).toLocaleString("en-IN")} />
@@ -411,3 +447,220 @@ const Alert = ({ children }) => (
     {children}
   </p>
 );
+
+/** Campus ambassadors: codes, registrations credited to them and rewards paid out. */
+function Ambassadors({ list, totals, settings, call, onChanged, onCsv, onError }) {
+  const [q, setQ] = useState("");
+  const [openId, setOpenId] = useState(null);
+
+  const shown = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    return list.filter((a) => !needle || [a.fullName, a.email, a.phone, a.code, a.college, a.city].some((v) => String(v || "").toLowerCase().includes(needle)));
+  }, [list, q]);
+
+  const fee = settings.feeInr;
+  const discount = Math.min(fee - 1, Math.round((fee * settings.studentDiscountPercent) / 100));
+  const defaults = { amountInr: fee - discount, rewardInr: Math.round((fee * settings.ambassadorRewardPercent) / 100) };
+
+  async function act(fn) {
+    try {
+      await fn();
+      onChanged();
+      return true;
+    } catch (err) {
+      onError(err.message);
+      return false;
+    }
+  }
+
+  return (
+    <section className="rounded-[1.25rem] bg-white ring-1 ring-ink/[0.06]" aria-labelledby="amb-title">
+      <div className="flex flex-col gap-4 border-b border-ink/[0.07] p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <h2 id="amb-title" className="font-display text-lg font-semibold">Campus ambassadors</h2>
+          <p className="mt-0.5 text-sm text-graphite">
+            {plural(totals.total, "ambassador")} · {plural(totals.registrations, "registration")} · {formatInr(totals.earnedInr)} rewards · <span className="font-semibold text-ink">{formatInr(totals.dueInr)} to pay</span>
+          </p>
+        </div>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <label className="relative block">
+            <span className="sr-only">Search ambassadors</span>
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-graphite" aria-hidden="true" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, code, college…" className="h-10 w-full rounded-full border border-ink/12 pl-10 pr-4 text-base sm:w-60 sm:text-sm" />
+          </label>
+          <button type="button" onClick={onCsv} className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-ink/15 px-4 text-sm font-semibold hover:border-ink">
+            <Download className="size-4" aria-hidden="true" /> Export CSV
+          </button>
+        </div>
+      </div>
+      <p className="border-b border-ink/[0.07] bg-paper/40 px-5 py-3 text-xs leading-relaxed text-graphite sm:px-6">
+        Registrations paid on the website with a code are added automatically. For Google Form registrations, open the ambassador whose code the student entered and use “Add registration” once you've confirmed the payment. If a student is refunded, delete that registration.
+      </p>
+
+      {shown.length === 0 ? (
+        <p className="p-10 text-center text-sm text-graphite">{list.length ? "No ambassadors match." : "No ambassadors yet. They'll appear here when students sign up at /careers/campus-ambassador."}</p>
+      ) : (
+        <ul className="divide-y divide-ink/[0.07]">
+          {shown.map((a) => {
+            const open = openId === a.id;
+            return (
+              <li key={a.id}>
+                <button type="button" onClick={() => setOpenId(open ? null : a.id)} aria-expanded={open} className="grid w-full grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-5 py-4 text-left hover:bg-paper/50 sm:grid-cols-[1.4fr_1fr_0.8fr_0.8fr_auto] sm:px-6">
+                  <span className="min-w-0">
+                    <span className="block truncate font-semibold">{a.fullName}</span>
+                    <span className="block truncate text-sm text-graphite">{a.college}</span>
+                  </span>
+                  <span className="order-3 col-span-2 flex items-center gap-1.5 font-mono text-sm font-semibold tracking-wide sm:order-none sm:col-span-1"><Ticket className="size-4 text-cobalt" aria-hidden="true" />{a.code}</span>
+                  <span className="hidden text-sm sm:block"><span className="font-semibold tabular-nums">{a.stats.registrations}</span> <span className="text-graphite">{a.stats.registrations === 1 ? "registration" : "registrations"}</span></span>
+                  <span className="hidden text-sm sm:block"><span className="font-semibold tabular-nums">{formatInr(a.stats.balanceInr)}</span> <span className="text-graphite">due</span></span>
+                  <span className="flex items-center gap-2">
+                    <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${a.status === "active" ? "bg-mint/60 text-ink" : "bg-[#fdecea] text-[#8a1c12]"}`}>{a.status === "active" ? "Active" : "Blocked"}</span>
+                    <ChevronDown className={`size-4 text-graphite transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+                  </span>
+                </button>
+                {open && <AmbassadorDetail a={a} defaults={defaults} call={call} act={act} />}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function AmbassadorDetail({ a, defaults, call, act }) {
+  const [reg, setReg] = useState({ studentName: "", note: "", amountInr: String(defaults.amountInr), rewardInr: String(defaults.rewardInr) });
+  const [pay, setPay] = useState({ amountInr: a.stats.balanceInr > 0 ? String(a.stats.balanceInr) : "", note: "" });
+  const [busy, setBusy] = useState("");
+  const balance = a.stats.balanceInr;
+
+  // Suggest the amount still to pay whenever it changes.
+  useEffect(() => { setPay((p) => ({ ...p, amountInr: balance > 0 ? String(balance) : "" })); }, [balance]);
+
+  async function run(kind, fn) {
+    setBusy(kind);
+    const ok = await act(fn);
+    setBusy("");
+    return ok;
+  }
+
+  const addReg = (e) => {
+    e.preventDefault();
+    run("reg", () => call(`/admin/ambassadors/${a.id}/referrals`, { method: "POST", body: { ...reg, amountInr: Number(reg.amountInr), rewardInr: Number(reg.rewardInr) } }))
+      .then((ok) => ok && setReg((r) => ({ ...r, studentName: "", note: "" })));
+  };
+  const addPay = (e) => {
+    e.preventDefault();
+    run("pay", () => call(`/admin/ambassadors/${a.id}/payouts`, { method: "POST", body: { amountInr: Number(pay.amountInr), note: pay.note } }))
+      .then((ok) => ok && setPay((p) => ({ ...p, note: "" })));
+  };
+  const input = "h-10 w-full rounded-lg border border-ink/12 bg-white px-3 text-base sm:text-sm";
+
+  return (
+    <div className="space-y-5 bg-paper/40 px-5 pb-6 pt-1 text-sm sm:px-6">
+      <dl className="grid gap-x-6 gap-y-3 py-3 sm:grid-cols-3">
+        <Field label="Email" value={<a href={`mailto:${a.email}`} className="underline underline-offset-2">{a.email}</a>} />
+        <Field label="Phone" value={<a href={`tel:${a.phone}`} className="underline underline-offset-2">{a.phone}</a>} />
+        <Field label="UPI ID" value={<span className="font-mono">{a.upiId}</span>} />
+        <Field label="Course & year" value={a.course} />
+        <Field label="City" value={a.city} />
+        <Field label="Joined" value={new Date(a.createdAt).toLocaleDateString("en-IN", { dateStyle: "medium" })} />
+        <Field label="Rewards earned" value={formatInr(a.stats.earnedInr)} />
+        <Field label="Paid out" value={formatInr(a.stats.paidOutInr)} />
+        <Field label="Still to pay" value={<span className="font-semibold">{formatInr(a.stats.balanceInr)}</span>} />
+      </dl>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <form onSubmit={addReg} className="rounded-xl border border-ink/10 bg-white p-4">
+          <p className="flex items-center gap-2 font-semibold"><Plus className="size-4 text-cobalt" aria-hidden="true" />Add registration (Google Form / UPI)</p>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <input aria-label="Student name" required minLength={2} placeholder="Student name" value={reg.studentName} onChange={(e) => setReg({ ...reg, studentName: e.target.value })} className={`${input} col-span-2`} />
+            <input aria-label="Note (e.g. UTR)" placeholder="Note, e.g. UTR number" maxLength={120} value={reg.note} onChange={(e) => setReg({ ...reg, note: e.target.value })} className={`${input} col-span-2`} />
+            <label className="text-xs text-graphite">Student paid (₹)<input type="number" min={0} step={1} required value={reg.amountInr} onChange={(e) => setReg({ ...reg, amountInr: e.target.value })} className={`${input} mt-1`} /></label>
+            <label className="text-xs text-graphite">Reward (₹)<input type="number" min={0} step={1} required value={reg.rewardInr} onChange={(e) => setReg({ ...reg, rewardInr: e.target.value })} className={`${input} mt-1`} /></label>
+          </div>
+          <button type="submit" disabled={busy === "reg"} className="mt-3 inline-flex h-10 items-center gap-2 rounded-full bg-ink px-4 text-sm font-semibold text-ivory disabled:opacity-50">
+            {busy === "reg" && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}Add registration
+          </button>
+        </form>
+
+        <form onSubmit={addPay} className="rounded-xl border border-ink/10 bg-white p-4">
+          <p className="flex items-center gap-2 font-semibold"><Wallet className="size-4 text-cobalt" aria-hidden="true" />Record a reward payment</p>
+          <p className="mt-1 text-xs text-graphite">After sending money to <span className="font-mono">{a.upiId}</span>.</p>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <label className="text-xs text-graphite">Amount sent (₹)<input type="number" min={1} step={1} required value={pay.amountInr} onChange={(e) => setPay({ ...pay, amountInr: e.target.value })} className={`${input} mt-1`} /></label>
+            <label className="text-xs text-graphite">Note<input placeholder="UPI reference" maxLength={120} value={pay.note} onChange={(e) => setPay({ ...pay, note: e.target.value })} className={`${input} mt-1`} /></label>
+          </div>
+          <button type="submit" disabled={busy === "pay"} className="mt-3 inline-flex h-10 items-center gap-2 rounded-full bg-cobalt px-4 text-sm font-semibold text-white disabled:opacity-50">
+            {busy === "pay" && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}Record payment
+          </button>
+        </form>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <History
+          title={`Registrations (${a.referrals.length})`}
+          empty="No registrations with this code yet."
+          rows={a.referrals.map((r) => ({
+            id: r.id,
+            main: r.studentName,
+            sub: `${new Date(r.createdAt).toLocaleDateString("en-IN", { dateStyle: "medium" })} · ${r.source === "website" ? "Website" : "Added by admin"}${r.note ? ` · ${r.note}` : ""}`,
+            amount: `+${formatInr(r.rewardInr)}`,
+            onDelete: () => window.confirm(`Remove ${r.studentName}'s registration from this ambassador (e.g. refunded)?`) && run("del", () => call(`/admin/referrals/${r.id}`, { method: "DELETE" })),
+          }))}
+        />
+        <History
+          title={`Reward payments (${a.payouts.length})`}
+          empty="No rewards paid yet."
+          rows={a.payouts.map((p) => ({
+            id: p.id,
+            main: formatInr(p.amountInr),
+            sub: `${new Date(p.createdAt).toLocaleDateString("en-IN", { dateStyle: "medium" })}${p.note ? ` · ${p.note}` : ""}`,
+            amount: "Paid",
+            onDelete: () => window.confirm("Delete this payment record?") && run("del", () => call(`/admin/payouts/${p.id}`, { method: "DELETE" })),
+          }))}
+        />
+      </div>
+
+      <button
+        type="button"
+        onClick={() => {
+          const next = a.status === "active" ? "blocked" : "active";
+          if (next === "blocked" && !window.confirm(`Block ${a.code}? Students won't be able to use this code.`)) return;
+          run("status", () => call(`/admin/ambassadors/${a.id}`, { method: "PUT", body: { status: next } }));
+        }}
+        className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold ${a.status === "active" ? "border-[#b42318]/30 text-[#b42318] hover:bg-[#b42318]/5" : "border-ink/20 hover:border-ink"}`}
+      >
+        {a.status === "active" ? <><Ban className="size-3.5" aria-hidden="true" />Block code</> : <><CircleCheck className="size-3.5" aria-hidden="true" />Unblock code</>}
+      </button>
+    </div>
+  );
+}
+
+function History({ title, empty, rows }) {
+  return (
+    <div className="rounded-xl border border-ink/10 bg-white">
+      <p className="border-b border-ink/[0.07] px-4 py-3 font-semibold">{title}</p>
+      {rows.length === 0 ? (
+        <p className="px-4 py-5 text-graphite">{empty}</p>
+      ) : (
+        <ul className="max-h-64 divide-y divide-ink/[0.07] overflow-auto">
+          {rows.map((r) => (
+            <li key={r.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
+              <span className="min-w-0">
+                <span className="block truncate font-medium">{r.main}</span>
+                <span className="block truncate text-xs text-graphite">{r.sub}</span>
+              </span>
+              <span className="flex shrink-0 items-center gap-2">
+                <span className="font-semibold tabular-nums">{r.amount}</span>
+                <button type="button" onClick={r.onDelete} aria-label="Delete" title="Delete" className="grid size-8 place-items-center rounded-full text-graphite hover:bg-[#b42318]/10 hover:text-[#b42318]"><Trash2 className="size-3.5" aria-hidden="true" /></button>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;

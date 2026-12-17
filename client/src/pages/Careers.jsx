@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom";
-import { ArrowUpRight, BookOpen, Check, Hammer, Sprout, Users } from "lucide-react";
+import { ArrowUpRight, BookOpen, Check, Hammer, Sprout, Ticket, Users } from "lucide-react";
 import useDocumentMeta from "../hooks/useDocumentMeta";
-import useInternshipFee from "../hooks/useInternshipFee";
+import { useInternshipConfig } from "../hooks/useInternshipFee";
+import { defaultTerms } from "../data/ambassador";
 import { formatInr } from "../lib/api";
 import { internshipApplication } from "../config/site";
 import PageHero from "../components/PageHero";
@@ -47,7 +48,9 @@ function HeroAside() {
 }
 
 export default function Careers() {
-  const fee = useInternshipFee();
+  const config = useInternshipConfig();
+  const fee = config?.feeInr ?? null;
+  const terms = config?.coupon || defaultTerms;
   useDocumentMeta({ path: "/careers" });
 
   return (
@@ -162,6 +165,24 @@ export default function Careers() {
                 </div>
               </li>
             ))}
+          </ScrollReveal>
+
+          <ScrollReveal y={30} className="mt-6 sm:mt-10">
+            <div role="region" aria-labelledby="ambassador-title" className="relative overflow-hidden rounded-[1.75rem] bg-mint p-6 text-ink sm:rounded-[2rem] sm:p-12">
+              <Ticket className="pointer-events-none absolute -bottom-10 -right-6 size-56 rotate-[-18deg] text-ink/[0.07] sm:size-72" aria-hidden="true" />
+              <div className="relative grid gap-8 lg:grid-cols-12 lg:items-center">
+                <div className="lg:col-span-8">
+                  <p className="text-[0.72rem] font-semibold uppercase tracking-[0.22em]">Campus Ambassador Programme</p>
+                  <h3 id="ambassador-title" className="mt-3 text-balance font-display text-2xl font-semibold leading-tight tracking-tight sm:text-4xl">
+                    Share your code. Friends save {terms.discountPercent}%, you earn a {terms.rewardPercent}% reward.
+                  </h3>
+                  <p className="mt-3 max-w-xl leading-relaxed text-ink/75">Join free, get your personal code instantly and earn on every successful internship registration made with it.</p>
+                </div>
+                <div className="lg:col-span-4 lg:flex lg:justify-end">
+                  <Button to="/careers/campus-ambassador" variant="dark" size="lg">Become an Ambassador</Button>
+                </div>
+              </div>
+            </div>
           </ScrollReveal>
         </div>
       </section>

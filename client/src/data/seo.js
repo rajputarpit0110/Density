@@ -46,6 +46,12 @@ export const seoPages = {
       "Apply online for an internship at Density IT Solutions — fill in your details, choose your domain and submit in minutes.",
     heading: "Apply for Your Internship",
   },
+  "/careers/campus-ambassador": {
+    title: "Campus Ambassador Programme | Density IT Solutions",
+    description:
+      "Become a Density IT Solutions campus ambassador. Get your own code, share it with students and earn a reward on every successful internship registration.",
+    heading: "Campus Ambassador Programme",
+  },
   "/contact": {
     title: "Contact Us | Density IT Solutions",
     description:

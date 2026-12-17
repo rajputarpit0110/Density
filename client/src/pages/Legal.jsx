@@ -3,6 +3,7 @@ import { Clock, Mail, MapPin, Phone } from "lucide-react";
 import useDocumentMeta from "../hooks/useDocumentMeta";
 import PageHero from "../components/PageHero";
 import { siteConfig, policyDetails, isConfigured, mailtoLink, telLink } from "../config/site";
+import { AMBASSADOR_PATH, ambassadorRules } from "../data/ambassador";
 
 const name = siteConfig.businessName;
 const { materialDelivery, refundTime } = policyDetails;
@@ -29,6 +30,7 @@ const pages = {
         list: [
           "Enquiries: your name, email, phone number and project details when you contact us.",
           "Internship applications: your name, email, mobile number, city, college or organisation, course and year, chosen internship domain and any portfolio, LinkedIn or GitHub link you share.",
+          "Campus ambassadors: your name, email, mobile number, college, course and year, city and the UPI ID where you want to receive rewards, plus a record of the registrations made with your code.",
           "Payments: when you pay the internship fee, Razorpay (our payment partner) shares the order ID, payment ID, amount and payment status with us. We never see or store your card, UPI or bank account details.",
           "Technical data: like most websites, our hosting provider records standard server logs (such as IP address, browser type and pages requested) for security and to keep the site running.",
         ],
@@ -39,6 +41,7 @@ const pages = {
           "To reply to your enquiries and provide the services you ask for.",
           "To review internship applications, send the internship guide and learning material, and contact you about your application.",
           "To confirm payments, process refunds and keep records required by law.",
+          "To run the Campus Ambassador programme: match registrations to ambassador codes and send rewards to the ambassador's UPI ID.",
           "To keep the website secure and prevent fraud or misuse.",
         ],
         after: ["We do not sell or rent your personal information, and we do not send marketing messages you haven't asked for."],
@@ -103,6 +106,11 @@ const pages = {
           "Conduct: we may end your participation in the programme for misconduct, plagiarism or misuse of our material.",
           "Learning material: the guide and material are for your personal learning only. Please don't resell, share publicly or redistribute them.",
         ],
+      },
+      {
+        h: "Campus Ambassador programme",
+        p: [<>Students can join our <L to={AMBASSADOR_PATH}>Campus Ambassador programme</L> for free and share a personal code. Students who use a valid code get a discount on the internship fee, and the ambassador earns a reward on each successful registration made with it. These rules apply:</>],
+        list: ambassadorRules,
       },
       {
         h: "Payments",

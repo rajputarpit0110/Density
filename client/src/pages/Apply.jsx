@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft, BadgeCheck, BookOpen, Building2, Check, CircleAlert, CreditCard, GraduationCap, Landmark,
-  Link2, Loader2, LockKeyhole, Mail, MapPin, Phone, ShieldCheck, Smartphone, User,
+  Link2, Loader2, LockKeyhole, Mail, MapPin, Phone, ShieldCheck, Smartphone, Ticket, User, X,
 } from "lucide-react";
 import useDocumentMeta from "../hooks/useDocumentMeta";
 import Button from "../components/Button";
@@ -62,6 +62,34 @@ function ApplyForm() {
   const [notice, setNotice] = useState(null); // { tone, text }
   const [done, setDone] = useState(null);
   const formRef = useRef(null);
+  // Campus ambassador code (optional), e.g. from a shared link: /careers/apply?code=RAHUL7K3Q
+  const [codeInput, setCodeInput] = useState(() => (params.get("code") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 20));
+  const [coupon, setCoupon] = useState({ state: "idle" }); // idle | checking | valid | error
+
+  async function checkCode(raw = codeInput) {
+    const code = raw.trim();
+    if (!code) return setCoupon({ state: "idle" });
+    setCoupon({ state: "checking" });
+    try {
+      const c = await api(`/coupon/${encodeURIComponent(code)}`);
+      setCoupon({ state: "valid", ...c });
+      setCodeInput(c.code);
+    } catch (err) {
+      setCoupon({ state: "error", message: err.message });
+    }
+  }
+
+  function removeCode() {
+    setCodeInput("");
+    setCoupon({ state: "idle" });
+    if (errors.couponCode) setErrors((x) => ({ ...x, couponCode: undefined }));
+  }
+
+  // A code from a shared link is checked straight away.
+  useEffect(() => {
+    if (codeInput) checkCode(codeInput);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     const ctrl = new AbortController();
@@ -94,7 +122,8 @@ function ApplyForm() {
 
     try {
       setPhase("ordering");
-      const [Razorpay, order] = await Promise.all([loadRazorpay(), api("/internship/order", { method: "POST", body: form })]);
+      const body = coupon.state === "valid" ? { ...form, couponCode: coupon.code } : form;
+      const [Razorpay, order] = await Promise.all([loadRazorpay(), api("/internship/order", { method: "POST", body })]);
       setPhase("paying");
 
       const rzp = new Razorpay({
@@ -135,6 +164,7 @@ function ApplyForm() {
       setPhase("idle");
       if (err instanceof ApiError && Object.keys(err.fields).length) {
         setErrors(err.fields);
+        if (err.fields.couponCode) setCoupon({ state: "error", message: err.fields.couponCode });
         focusFirstError(err.fields);
       }
       setNotice({ tone: "error", text: err.message });
@@ -145,6 +175,8 @@ function ApplyForm() {
 
   const fee = config.state === "ready" ? config.feeInr : null;
   const feeText = fee !== null ? formatInr(fee) : "…";
+  const discount = coupon.state === "valid" && fee !== null ? Math.min(coupon.discountInr, fee - 1) : 0;
+  const totalText = fee !== null ? formatInr(fee - discount) : "…";
   const closed = config.state === "ready" && !config.applicationsOpen;
   const payDisabled = config.state !== "ready" || closed || !config.paymentsEnabled;
   const busy = phase !== "idle";
@@ -301,10 +333,52 @@ function ApplyForm() {
                     </div>
                     <p className="shrink-0 font-semibold tabular-nums">{feeText}</p>
                   </div>
+                  {discount > 0 && (
+                    <div className="flex items-center justify-between gap-4 border-t border-ink/[0.07] px-4 py-3 text-sm sm:px-5">
+                      <p className="flex items-center gap-2 font-medium text-[#0f7a3d]"><Ticket className="size-4" aria-hidden="true" />Ambassador code {coupon.code} ({coupon.discountPercent}% off)</p>
+                      <p className="shrink-0 font-semibold tabular-nums text-[#0f7a3d]">−{formatInr(discount)}</p>
+                    </div>
+                  )}
                   <div className="flex items-center justify-between gap-4 rounded-b-2xl border-t border-dashed border-ink/15 bg-paper/50 px-4 py-3.5 sm:px-5">
                     <p className="font-semibold">Total payable</p>
-                    <p className="font-display text-2xl font-semibold tabular-nums">{feeText}</p>
+                    <p className="font-display text-2xl font-semibold tabular-nums">{totalText}</p>
                   </div>
+                </div>
+
+                {/* Ambassador code */}
+                <div className="mt-4">
+                  <label htmlFor={`${uid}-couponCode`} className="text-sm font-semibold">Campus ambassador code <span className="font-normal text-graphite">(optional)</span></label>
+                  <div className="mt-1.5 flex gap-2">
+                    <div className={`${shellCls} ${coupon.state === "error" ? errShell : coupon.state === "valid" ? "border-[#0f7a3d]" : ""}`}>
+                      <Ticket className="ml-3.5 mr-2.5 size-4 shrink-0 text-graphite" aria-hidden="true" />
+                      <input
+                        id={`${uid}-couponCode`}
+                        name="couponCode"
+                        autoCapitalize="characters"
+                        autoComplete="off"
+                        spellCheck={false}
+                        maxLength={20}
+                        disabled={busy || coupon.state === "valid"}
+                        aria-invalid={coupon.state === "error" || undefined}
+                        aria-describedby={`${uid}-couponCode-msg`}
+                        className={`${inputCls} uppercase tracking-[0.08em]`}
+                        placeholder="e.g. RAHUL7K3Q"
+                        value={codeInput}
+                        onChange={(e) => { setCodeInput(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "")); if (coupon.state === "error") setCoupon({ state: "idle" }); }}
+                        onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); checkCode(); } }}
+                      />
+                    </div>
+                    {coupon.state === "valid" ? (
+                      <button type="button" onClick={removeCode} disabled={busy} className="inline-flex h-12 shrink-0 items-center gap-1.5 rounded-xl border border-ink/12 px-4 text-sm font-semibold hover:border-ink"><X className="size-4" aria-hidden="true" />Remove</button>
+                    ) : (
+                      <button type="button" onClick={() => checkCode()} disabled={busy || !codeInput || coupon.state === "checking"} className="inline-flex h-12 shrink-0 items-center gap-1.5 rounded-xl bg-ink px-5 text-sm font-semibold text-ivory transition-opacity disabled:opacity-40">
+                        {coupon.state === "checking" && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}Apply
+                      </button>
+                    )}
+                  </div>
+                  <p id={`${uid}-couponCode-msg`} role="status" className={`mt-1.5 text-sm ${coupon.state === "error" ? "text-[#b42318]" : "text-[#0f7a3d]"}`}>
+                    {coupon.state === "valid" ? `Code applied: you save ${formatInr(discount)}.` : coupon.state === "error" ? coupon.message : ""}
+                  </p>
                 </div>
                 <p className="mt-3 text-xs leading-relaxed text-graphite">{internshipApplication.feeNote}</p>
 
@@ -337,7 +411,7 @@ function ApplyForm() {
                       {phase === "ordering" ? "Preparing payment…" : phase === "paying" ? "Complete payment in the window…" : "Confirming payment…"}
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-2"><LockKeyhole className="size-4" aria-hidden="true" />Pay {feeText} & Submit</span>
+                    <span className="inline-flex items-center gap-2"><LockKeyhole className="size-4" aria-hidden="true" />Pay {totalText} & Submit</span>
                   )}
                 </Button>
                 <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-graphite">
