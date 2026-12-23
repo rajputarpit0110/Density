@@ -3,7 +3,36 @@ import ScrollReveal from "../../components/ScrollReveal";
 import Button from "../../components/Button";
 import Marquee from "../../components/Marquee";
 import HeroVisual from "./HeroVisual";
+import { Link } from "react-router-dom";
+import { ArrowUpRight, GraduationCap, Ticket } from "lucide-react";
 import { heroCapabilities } from "../../data/content";
+import { internshipApplication } from "../../config/site";
+import { AMBASSADOR_PATH } from "../../data/ambassador";
+
+const chip =
+  "group inline-flex min-h-11 items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] py-2 pl-2 pr-3.5 text-sm font-medium text-ivory/90 transition-colors hover:border-mint/50 hover:bg-white/[0.07] hover:text-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint";
+
+function StudentLinks() {
+  const ext = internshipApplication.externalFormUrl;
+  const applyProps = ext ? { href: ext, target: "_blank", rel: "noopener noreferrer" } : null;
+  const icon = (Icon) => (
+    <span className="grid size-7 place-items-center rounded-full bg-mint text-ink" aria-hidden="true">
+      <Icon className="size-3.5" />
+    </span>
+  );
+  const arrow = <ArrowUpRight className="size-3.5 text-mint transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />;
+  return (
+    <nav aria-label="For students" className="mt-7 flex flex-wrap items-center gap-x-3 gap-y-2.5">
+      <span className="w-full text-[0.72rem] font-semibold uppercase tracking-[0.18em] text-slate sm:w-auto">For students</span>
+      {applyProps ? (
+        <a {...applyProps} className={chip}>{icon(GraduationCap)}Apply for an internship{arrow}</a>
+      ) : (
+        <Link to="/careers/apply" className={chip}>{icon(GraduationCap)}Apply for an internship{arrow}</Link>
+      )}
+      <Link to={AMBASSADOR_PATH} className={chip}>{icon(Ticket)}Become a campus ambassador{arrow}</Link>
+    </nav>
+  );
+}
 
 export default function Hero() {
   return (
@@ -49,6 +78,10 @@ export default function Hero() {
           <ScrollReveal delay={0.7} y={24} className="mt-10 flex flex-wrap items-center gap-3">
             <Button to="/services" size="lg" magnetic>Explore Our Services</Button>
             <Button to="/contact" size="lg" variant="outline">Start a Project</Button>
+          </ScrollReveal>
+
+          <ScrollReveal delay={0.8} y={20}>
+            <StudentLinks />
           </ScrollReveal>
         </div>
 

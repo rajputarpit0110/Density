@@ -24,7 +24,7 @@ export const ambassadorPerks = [
 export const ambassadorRules = [
   "Joining the Campus Ambassador programme is free. It is open to college students.",
   "A reward is earned only when a student registers for an internship with your code and their payment is confirmed. If that registration is refunded, the reward for it is cancelled.",
-  "Rewards are sent to the UPI ID you register with. Keep it correct; we are not responsible for payments sent to a UPI ID you entered incorrectly.",
+  "To receive your rewards, email a claim from the email address you registered with. Once the registrations are verified, the amount is sent to your registered UPI ID within 24 hours. Keep your UPI ID correct; we are not responsible for payments sent to a UPI ID you entered incorrectly.",
   "You can't use your own code, and a code can't be combined with any other offer.",
   "Share your code honestly. Don't promise selection, a stipend or a job, and don't spam people. Codes that are misused may be deactivated, and rewards linked to misuse cancelled.",
   "The discount and reward percentages may change. The current values are always shown on the Campus Ambassador page.",
@@ -35,9 +35,42 @@ export const ambassadorFaqs = [
   { q: "Is there a fee to join?", a: "No. Joining the Campus Ambassador programme is completely free." },
   { q: "How do I earn rewards?", a: "Share your code. When a student registers for an internship with it and their payment is confirmed, you earn a reward on that registration." },
   { q: "What does a student get for using my code?", a: "Students who enter your code get a discount on the internship registration fee. The current discount is shown on this page." },
-  { q: "How do I get paid?", a: "Rewards are sent to the UPI ID you registered with. You can check your registrations and rewards on this page with your email and mobile number." },
+  { q: "How do I get paid?", a: "Check your registrations and rewards with “Find my code” on this page. Then email a claim to us from the email address you registered with, mentioning your code and the number of registrations. Once we verify them, the amount is sent to your registered UPI ID within 24 hours." },
+  { q: "When can I claim my rewards?", a: "Any time you have rewards waiting. You can claim after every registration or collect a few and claim them together. Only registrations with a confirmed payment count." },
   { q: "I lost my code. How do I find it?", a: "Use “Find my code” on this page with the email and mobile number you signed up with." },
 ];
+
+/** How an ambassador receives their rewards (shown beside the sign-up form). */
+export const payoutSteps = [
+  { title: "Check your rewards", text: "Use “Find my code” on this page to see your registrations and the reward amount waiting for you." },
+  { title: "Email your claim", text: "Write to us from the email address you registered with. Mention your code, the number of registrations and the amount." },
+  { title: "We verify", text: "We match the registrations made with your code against confirmed payments." },
+  { title: "Get paid in 24 hours", text: "Once verified, the amount is sent to your registered UPI ID within 24 hours, and we reply to confirm it." },
+];
+
+/** Subject and body of the reward claim email. Unknown values are left as blanks to fill in. */
+export function claimEmail({ name = "", code = "", email = "", registrations = "", amountInr = "" } = {}) {
+  const blank = "________";
+  return {
+    subject: `Campus Ambassador reward claim${code ? ` – ${code}` : ""}`,
+    body: [
+      "Hi Density team,",
+      "",
+      "I'd like to claim my Campus Ambassador reward. My details are below:",
+      "",
+      `Name: ${name || blank}`,
+      `Ambassador code: ${code || blank}`,
+      `Registered email: ${email || blank}`,
+      `Total registrations with my code: ${registrations === "" ? blank : registrations}`,
+      `Amount to claim: ₹${amountInr === "" ? blank : amountInr}`,
+      "",
+      "Please send it to the UPI ID I registered with.",
+      "",
+      "Thank you,",
+      name || blank,
+    ].join("\n"),
+  };
+}
 
 /** WhatsApp / share text for an ambassador's code. */
 export function shareMessage({ code, discountPercent, feeInr, payableInr, applyUrl }) {

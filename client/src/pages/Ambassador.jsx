@@ -12,9 +12,9 @@ import SectionHeading from "../components/SectionHeading";
 import ScrollReveal from "../components/ScrollReveal";
 import FAQ from "../components/FAQ";
 import { api, ApiError, formatInr } from "../lib/api";
-import { siteConfig } from "../config/site";
+import { mailtoLink, siteConfig } from "../config/site";
 import {
-  AMBASSADOR_PATH, ambassadorFaqs, ambassadorPerks, ambassadorRules, ambassadorSteps, defaultTerms, shareMessage,
+  AMBASSADOR_PATH, ambassadorFaqs, ambassadorPerks, ambassadorRules, ambassadorSteps, claimEmail, defaultTerms, payoutSteps, shareMessage,
 } from "../data/ambassador";
 
 const EMPTY = { fullName: "", email: "", phone: "", college: "", course: "", city: "", upiId: "", consent: false };
@@ -110,6 +110,7 @@ export default function Ambassador() {
             <SignUp terms={terms} fee={fee} />
           </div>
           <div className="space-y-6 lg:col-span-5">
+            <HowToGetPaid />
             <FindMyCode terms={terms} fee={fee} />
             <Rules />
           </div>
@@ -332,7 +333,24 @@ function FindMyCode({ terms, fee }) {
               </div>
             ))}
           </dl>
-          {me.stats.balanceInr > 0 && <p className="mt-3 text-sm text-mint">{formatInr(me.stats.balanceInr)} will be sent to your UPI ID {me.upiId}.</p>}
+          {me.stats.balanceInr > 0 && (
+            <div className="mt-4 rounded-xl border border-mint/30 bg-mint/[0.08] p-4">
+              <p className="text-sm text-ivory">
+                <span className="font-semibold text-mint">{formatInr(me.stats.balanceInr)}</span> is ready to claim. Email us and it reaches your UPI ID {me.upiId} within 24 hours of verification.
+              </p>
+              <ClaimButtons
+                className="mt-3"
+                dark
+                email={claimEmail({
+                  name: me.name,
+                  code: me.code,
+                  email,
+                  registrations: me.stats.registrations,
+                  amountInr: me.stats.balanceInr,
+                })}
+              />
+            </div>
+          )}
           {me.referrals.length > 0 && (
             <ul className="mt-4 max-h-48 divide-y divide-white/10 overflow-auto rounded-xl border border-white/10 text-sm">
               {me.referrals.map((r, i) => (
@@ -358,6 +376,78 @@ function FindMyCode({ terms, fee }) {
           </button>
         </form>
       )}
+    </div>
+  );
+}
+
+/** How rewards are claimed: steps, the email to write, and buttons to write or copy it. */
+function HowToGetPaid() {
+  const sample = claimEmail();
+  return (
+    <div className="rounded-[1.75rem] border border-ink/10 bg-white p-6 sm:p-8">
+      <div className="flex items-center gap-3">
+        <span className="grid size-10 place-items-center rounded-xl bg-mint text-ink"><Wallet className="size-[18px]" aria-hidden="true" /></span>
+        <h2 className="font-display text-xl font-semibold">How you get paid</h2>
+      </div>
+      <p className="mt-3 text-sm leading-relaxed text-graphite">
+        Claim your rewards by email whenever you like. After we verify your registrations, the money reaches your registered UPI ID <strong className="text-ink">within 24 hours</strong>.
+      </p>
+      <ol className="mt-5 space-y-4">
+        {payoutSteps.map((st, i) => (
+          <li key={st.title} className="flex gap-3">
+            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-ink font-display text-xs font-semibold text-mint">{i + 1}</span>
+            <div>
+              <p className="font-semibold leading-snug text-ink">{st.title}</p>
+              <p className="mt-0.5 text-sm leading-relaxed text-graphite">{st.text}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <div className="mt-6 rounded-2xl bg-paper p-4 text-sm">
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-graphite">Your claim email</p>
+        <dl className="mt-2 space-y-1">
+          <div className="flex gap-2"><dt className="w-16 shrink-0 text-graphite">To</dt><dd className="min-w-0 break-all font-medium text-ink">{siteConfig.email}</dd></div>
+          <div className="flex gap-2"><dt className="w-16 shrink-0 text-graphite">Subject</dt><dd className="font-medium text-ink">Campus Ambassador reward claim – YOUR CODE</dd></div>
+        </dl>
+        <p className="mt-2 leading-relaxed text-graphite">
+          Include your name, ambassador code, registered email, the number of registrations with your code and the amount you're claiming. Send it from the email address you registered with.
+        </p>
+        <ClaimButtons className="mt-4" email={sample} />
+      </div>
+      <p className="mt-4 text-xs leading-relaxed text-graphite">
+        Tip: use <a href="#find" className="font-semibold text-ink underline underline-offset-2">Find my code</a> first. It shows your exact numbers and fills in the email for you.
+      </p>
+    </div>
+  );
+}
+
+/** "Write email" (opens the mail app, pre-filled) and "Copy email" buttons for a claim. */
+function ClaimButtons({ email, dark = false, className = "" }) {
+  const [copied, setCopied] = useState(false);
+  const href = mailtoLink(email.subject, email.body);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(`To: ${siteConfig.email}\nSubject: ${email.subject}\n\n${email.body}`);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  }
+  const secondary = dark
+    ? "border border-white/20 text-ivory hover:bg-white/[0.06]"
+    : "border border-ink/15 text-ink hover:bg-white";
+  return (
+    <div className={`flex flex-wrap gap-2 ${className}`}>
+      {href && (
+        <a href={href} className="inline-flex h-11 flex-1 basis-36 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-mint px-4 text-sm font-semibold text-ink transition-opacity hover:opacity-90">
+          <Mail className="size-4" aria-hidden="true" /> Write email
+        </a>
+      )}
+      <button type="button" onClick={copy} className={`inline-flex h-11 flex-1 basis-36 items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 text-sm font-semibold transition-colors ${secondary}`}>
+        {copied ? <Check className="size-4" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
+        <span aria-live="polite">{copied ? "Copied" : "Copy email"}</span>
+      </button>
     </div>
   );
 }
@@ -396,7 +486,7 @@ function CodeCard({ code, terms, fee, dark = false, className = "" }) {
       <div className={`flex items-center justify-between gap-3 rounded-2xl border-2 border-dashed p-4 sm:p-5 ${dark ? "border-mint/50 bg-mint/[0.06]" : "border-cobalt/40 bg-cobalt/[0.04]"}`}>
         <div className="min-w-0">
           <p className={`text-xs font-semibold uppercase tracking-[0.16em] ${dark ? "text-slate" : "text-graphite"}`}>Your code</p>
-          <p className={`mt-1 truncate font-display text-2xl font-semibold tracking-[0.08em] sm:text-3xl ${dark ? "text-mint" : "text-ink"}`}>{code}</p>
+          <p className={`mt-1 break-all font-display text-xl font-semibold tracking-[0.06em] min-[400px]:text-2xl sm:text-3xl ${dark ? "text-mint" : "text-ink"}`}>{code}</p>
         </div>
         <button type="button" onClick={() => copy(code, "code")} className={btn} aria-label={`Copy code ${code}`}>
           {copied === "code" ? <Check className="size-4" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}

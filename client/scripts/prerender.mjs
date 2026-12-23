@@ -21,7 +21,7 @@ import { internshipDomains } from "../src/data/internships.js";
 import { about } from "../src/data/about.js";
 import { projects } from "../src/data/projects.js";
 import { pricing } from "../src/data/pricing.js";
-import { ambassadorSteps, ambassadorPerks, ambassadorRules, ambassadorFaqs, defaultTerms } from "../src/data/ambassador.js";
+import { ambassadorSteps, ambassadorPerks, ambassadorRules, ambassadorFaqs, payoutSteps, defaultTerms } from "../src/data/ambassador.js";
 import { mainNav, legalNav } from "../src/data/navigation.js";
 
 const DIST = join(dirname(fileURLToPath(import.meta.url)), "..", "dist");
@@ -129,6 +129,8 @@ const bodies = {
     ${ambassadorPerks.map((p) => `<h3>${esc(fill(p.title))}</h3><p>${esc(fill(p.text))}</p>`).join("")}
     <h2>How it works</h2>
     ${ambassadorSteps.map((s) => `<h3>${esc(s.title)}</h3><p>${esc(s.text)}</p>`).join("")}
+    <h2>How you get paid</h2>
+    ${payoutSteps.map((s) => `<h3>${esc(s.title)}</h3><p>${esc(s.text)}</p>`).join("")}
     <h2>Programme rules</h2>${list(ambassadorRules)}
     ${faqHtml(ambassadorFaqs)}`;
   },
