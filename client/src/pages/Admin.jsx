@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   AlertTriangle, CalendarClock, ChevronDown, Download, IndianRupee, Loader2, LogOut,
-  RefreshCw, Search, Trash2, Users, Hourglass, Ticket, Plus, Wallet, Ban, CircleCheck,
+  RefreshCw, Search, Trash2, Users, Hourglass, Ticket, Plus, Wallet, Ban, CircleCheck, Inbox, Mail,
 } from "lucide-react";
 import { LogoMark } from "../components/Logo";
 import { api, API_BASE, formatInr } from "../lib/api";
@@ -87,6 +87,7 @@ function Dashboard({ token, onSignOut }) {
   const [summary, setSummary] = useState(null);
   const [apps, setApps] = useState([]);
   const [ambassadors, setAmbassadors] = useState([]);
+  const [enquiries, setEnquiries] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -106,10 +107,11 @@ function Dashboard({ token, onSignOut }) {
     setLoading(true);
     setError("");
     try {
-      const [s, a, amb] = await Promise.all([call("/admin/summary"), call("/admin/applications"), call("/admin/ambassadors")]);
+      const [s, a, amb, enq] = await Promise.all([call("/admin/summary"), call("/admin/applications"), call("/admin/ambassadors"), call("/admin/enquiries")]);
       setSummary(s);
       setApps(a.applications);
       setAmbassadors(amb.ambassadors);
+      setEnquiries(enq.enquiries);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -121,12 +123,12 @@ function Dashboard({ token, onSignOut }) {
 
   async function downloadCsv(all, kind = "applications") {
     try {
-      const file = kind === "ambassadors" ? "ambassadors.csv" : `applications.csv${all ? "?all=1" : ""}`;
+      const file = kind === "applications" ? `applications.csv${all ? "?all=1" : ""}` : `${kind}.csv`;
       const res = await fetch(`${API_BASE}/api/admin/${file}`, { headers: { Authorization: `Bearer ${token}` } });
       if (res.status === 401) return onSignOut();
       if (!res.ok) throw new Error("Export failed");
       const url = URL.createObjectURL(await res.blob());
-      const name = kind === "ambassadors" ? "campus-ambassadors" : "internship-applications";
+      const name = { applications: "internship-applications", ambassadors: "campus-ambassadors", enquiries: "enquiries" }[kind];
       const a = Object.assign(document.createElement("a"), { href: url, download: `${name}-${new Date().toISOString().slice(0, 10)}.csv` });
       a.click();
       URL.revokeObjectURL(url);
@@ -191,6 +193,7 @@ function Dashboard({ token, onSignOut }) {
               </section>
             </div>
 
+            <Enquiries list={enquiries} call={call} onChanged={load} onCsv={() => downloadCsv(false, "enquiries")} onError={setError} />
             <Applications apps={apps} onCsv={downloadCsv} onDelete={remove} />
             <Ambassadors list={ambassadors} totals={summary.ambassadors} settings={summary.settings} call={call} onChanged={load} onCsv={() => downloadCsv(false, "ambassadors")} onError={setError} />
           </>
@@ -448,6 +451,133 @@ const Alert = ({ children }) => (
   </p>
 );
 
+const ENQUIRY_STATUS = {
+  new: { label: "New", cls: "bg-cobalt text-white" },
+  contacted: { label: "Contacted", cls: "bg-[#fff1c2] text-[#6b4e00]" },
+  closed: { label: "Closed", cls: "bg-paper text-graphite" },
+};
+
+/** Project enquiries sent from the Contact page. */
+function Enquiries({ list, call, onChanged, onCsv, onError }) {
+  const [filter, setFilter] = useState("open");
+  const [q, setQ] = useState("");
+  const [openId, setOpenId] = useState(null);
+
+  const counts = {
+    open: list.filter((e) => e.status !== "closed").length,
+    new: list.filter((e) => e.status === "new").length,
+    all: list.length,
+  };
+  const shown = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    return list
+      .filter((e) => filter === "all" || (filter === "new" ? e.status === "new" : e.status !== "closed"))
+      .filter((e) => !needle || [e.name, e.email, e.company, e.service, e.message].some((v) => String(v || "").toLowerCase().includes(needle)));
+  }, [list, filter, q]);
+
+  async function act(fn) {
+    try {
+      await fn();
+      onChanged();
+    } catch (err) {
+      onError(err.message);
+    }
+  }
+  const setStatus = (id, status) => act(() => call(`/admin/enquiries/${id}`, { method: "PUT", body: { status } }));
+  const remove = (id) => {
+    if (!window.confirm("Delete this enquiry? This can't be undone.")) return;
+    act(() => call(`/admin/enquiries/${id}`, { method: "DELETE" }));
+  };
+
+  return (
+    <section className="rounded-[1.25rem] bg-white ring-1 ring-ink/[0.06]" aria-labelledby="enq-title">
+      <div className="flex flex-col gap-4 border-b border-ink/[0.07] p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <h2 id="enq-title" className="flex items-center gap-2 font-display text-lg font-semibold">
+            Enquiries
+            {counts.new > 0 && <span className="rounded-full bg-cobalt px-2 py-0.5 text-xs font-semibold text-white">{counts.new} new</span>}
+          </h2>
+          <p className="mt-0.5 text-sm text-graphite">Sent from the Contact page. Reply by email, then mark them as contacted or closed.</p>
+        </div>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div role="group" aria-label="Filter enquiries" className="flex rounded-full bg-paper p-1 text-sm font-semibold">
+            {[["open", "Open"], ["new", "New"], ["all", "All"]].map(([k, l]) => (
+              <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)} className={`flex-1 whitespace-nowrap rounded-full px-3.5 py-1.5 transition-colors ${filter === k ? "bg-ink text-ivory" : "text-graphite"}`}>
+                {l} <span className="tabular-nums opacity-70">{counts[k]}</span>
+              </button>
+            ))}
+          </div>
+          <label className="relative block">
+            <span className="sr-only">Search enquiries</span>
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-graphite" aria-hidden="true" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, email, service…" className="h-10 w-full rounded-full border border-ink/12 pl-10 pr-4 text-base sm:w-60 sm:text-sm" />
+          </label>
+          <button type="button" onClick={onCsv} className="inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-ink/15 px-4 text-sm font-semibold hover:border-ink">
+            <Download className="size-4" aria-hidden="true" /> Export CSV
+          </button>
+        </div>
+      </div>
+
+      {shown.length === 0 ? (
+        <p className="flex flex-col items-center gap-2 p-10 text-center text-sm text-graphite">
+          <Inbox className="size-6" aria-hidden="true" />
+          {list.length ? "No enquiries match." : "No enquiries yet. They'll appear here when someone sends the form on the Contact page."}
+        </p>
+      ) : (
+        <ul className="divide-y divide-ink/[0.07]">
+          {shown.map((e) => {
+            const open = openId === e.id;
+            const st = ENQUIRY_STATUS[e.status] || ENQUIRY_STATUS.new;
+            const reply = `mailto:${e.email}?subject=${encodeURIComponent(`Re: Your enquiry about ${e.service}`)}`;
+            return (
+              <li key={e.id}>
+                <button type="button" onClick={() => setOpenId(open ? null : e.id)} aria-expanded={open} className="grid w-full grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-5 py-4 text-left hover:bg-paper/50 sm:grid-cols-[1.4fr_1.2fr_1fr_auto] sm:px-6">
+                  <span className="min-w-0">
+                    <span className={`block truncate ${e.status === "new" ? "font-bold" : "font-semibold"}`}>{e.name}</span>
+                    <span className="block truncate text-sm text-graphite">{e.email}</span>
+                  </span>
+                  <span className="order-3 col-span-2 truncate text-sm sm:order-none sm:col-span-1">{e.service}</span>
+                  <span className="hidden text-sm text-graphite sm:block">{new Date(e.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</span>
+                  <span className="flex items-center gap-2">
+                    <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${st.cls}`}>{st.label}</span>
+                    <ChevronDown className={`size-4 text-graphite transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+                  </span>
+                </button>
+                {open && (
+                  <div className="bg-paper/40 px-5 pb-5 pt-1 text-sm sm:px-6">
+                    <dl className="grid gap-x-6 gap-y-3 py-3 sm:grid-cols-3">
+                      <Field label="Email" value={<a href={reply} className="break-all underline underline-offset-2">{e.email}</a>} />
+                      <Field label="Company" value={e.company || "—"} />
+                      <Field label="Budget" value={e.budget || "—"} />
+                      <Field label="Service" value={e.service} />
+                      <Field label="Received" value={new Date(e.createdAt).toLocaleString("en-IN")} />
+                    </dl>
+                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-graphite">Project description</p>
+                    <p className="mt-1 whitespace-pre-line break-words leading-relaxed">{e.message}</p>
+                    <div className="mt-4 flex flex-wrap items-center gap-2">
+                      <a href={reply} className="inline-flex items-center gap-2 rounded-full bg-ink px-3.5 py-1.5 text-xs font-semibold text-ivory hover:bg-ink/85">
+                        <Mail className="size-3.5" aria-hidden="true" /> Reply by email
+                      </a>
+                      {Object.entries(ENQUIRY_STATUS).filter(([k]) => k !== e.status).map(([k, v]) => (
+                        <button key={k} type="button" onClick={() => setStatus(e.id, k)} className="rounded-full border border-ink/15 px-3.5 py-1.5 text-xs font-semibold hover:border-ink">
+                          Mark as {v.label.toLowerCase()}
+                        </button>
+                      ))}
+                      <button type="button" onClick={() => remove(e.id)} className="inline-flex items-center gap-2 rounded-full border border-[#b42318]/30 px-3.5 py-1.5 text-xs font-semibold text-[#b42318] hover:bg-[#b42318]/5">
+                        <Trash2 className="size-3.5" aria-hidden="true" /> Delete
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 /** Campus ambassadors: codes, registrations credited to them and rewards paid out. */
 function Ambassadors({ list, totals, settings, call, onChanged, onCsv, onError }) {
   const [q, setQ] = useState("");
@@ -488,7 +618,7 @@ function Ambassadors({ list, totals, settings, call, onChanged, onCsv, onError }
             <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-graphite" aria-hidden="true" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, code, college…" className="h-10 w-full rounded-full border border-ink/12 pl-10 pr-4 text-base sm:w-60 sm:text-sm" />
           </label>
-          <button type="button" onClick={onCsv} className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-ink/15 px-4 text-sm font-semibold hover:border-ink">
+          <button type="button" onClick={onCsv} className="inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-ink/15 px-4 text-sm font-semibold hover:border-ink">
             <Download className="size-4" aria-hidden="true" /> Export CSV
           </button>
         </div>

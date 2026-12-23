@@ -183,6 +183,22 @@ function validateAmbassador(body) {
   return { form: f, errors };
 }
 
+const ENQUIRY_LIMITS = { name: 80, email: 120, company: 120, service: 80, budget: 60, message: 3000 };
+
+function validateEnquiry(body) {
+  const f = Object.fromEntries(Object.keys(ENQUIRY_LIMITS).map((k) => [k, str(body?.[k])]));
+  f.email = f.email.toLowerCase();
+  const errors = {};
+  if (f.name.length < 2) errors.name = "Please enter your name.";
+  if (!EMAIL_RE.test(f.email)) errors.email = "Please enter a valid email address.";
+  if (!f.service) errors.service = "Please choose a service.";
+  if (f.message.length < 10) errors.message = "Please tell us a little about your project (10+ characters).";
+  for (const [k, max] of Object.entries(ENQUIRY_LIMITS)) {
+    if (f[k].length > max && !errors[k]) errors[k] = `Please keep this under ${max} characters.`;
+  }
+  return { form: f, errors };
+}
+
 /** Public view of the discount/reward rules, worked out for the current fee. */
 function couponTerms(settings) {
   const p = store.priceFor(settings, true);
@@ -255,6 +271,15 @@ app.post("/api/ambassador/me", ambassadorLimiter, wrap(async (req, res) => {
   });
 }));
 
+// Contact-page enquiry: saved for the admin panel.
+app.post("/api/contact", rateLimit({ windowMs: 10 * 60 * 1000, max: 5 }), wrap(async (req, res) => {
+  if (str(req.body?.website)) return res.status(201).json({ ok: true }); // honeypot: pretend it worked
+  const { form, errors } = validateEnquiry(req.body);
+  if (Object.keys(errors).length) return res.status(400).json({ error: "Please check the highlighted fields.", fields: errors });
+  await store.createEnquiry(form);
+  res.status(201).json({ ok: true });
+}));
+
 app.post("/api/internship/order", rateLimit({ windowMs: 10 * 60 * 1000, max: 15 }), wrap(async (req, res) => {
   const settings = await store.getSettings();
   if (!settings.applicationsOpen) return res.status(403).json({ error: "Applications are closed right now. Please check back later." });
@@ -321,7 +346,7 @@ app.post("/api/admin/login", rateLimit({ windowMs: 15 * 60 * 1000, max: 10 }), (
 const TIME_ZONE = process.env.APP_TIMEZONE || "Asia/Kolkata";
 const dayKey = (date) => new Date(date).toLocaleDateString("en-CA", { timeZone: TIME_ZONE }); // YYYY-MM-DD
 
-function summarise(apps, settings, ambassadors) {
+function summarise(apps, settings, ambassadors, enquiries) {
   const paid = apps.filter((a) => a.status === "paid");
   const todayKey = dayKey(Date.now());
   const byDomain = Object.fromEntries(DOMAINS.map((d) => [d, 0]));
@@ -350,12 +375,13 @@ function summarise(apps, settings, ambassadors) {
       earnedInr: ambassadors.reduce((s, a) => s + a.stats.earnedInr, 0),
       dueInr: ambassadors.reduce((s, a) => s + Math.max(0, a.stats.balanceInr), 0),
     },
+    enquiries: { total: enquiries.length, new: enquiries.filter((e) => e.status === "new").length },
     storage: store.storageKind,
   };
 }
 
 app.get("/api/admin/summary", requireAdmin, wrap(async (req, res) => {
-  res.json(summarise(await store.listApplications(), await store.getSettings(), await store.listAmbassadors()));
+  res.json(summarise(await store.listApplications(), await store.getSettings(), await store.listAmbassadors(), await store.listEnquiries()));
 }));
 
 app.get("/api/admin/applications", requireAdmin, wrap(async (req, res) => {
@@ -457,6 +483,32 @@ app.get("/api/admin/ambassadors.csv", requireAdmin, wrap(async (req, res) => {
   const rows = (await store.listAmbassadors()).map((a) => ({ ...a, ...a.stats }));
   const csv = [AMB_COLS.join(","), ...rows.map((a) => AMB_COLS.map((c) => csvCell(a[c])).join(","))].join("\r\n");
   res.set({ "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="campus-ambassadors-${new Date().toISOString().slice(0, 10)}.csv"` });
+  res.send("\ufeff" + csv);
+}));
+
+/* ── Admin: contact enquiries ── */
+app.get("/api/admin/enquiries", requireAdmin, wrap(async (req, res) => {
+  res.json({ enquiries: await store.listEnquiries() });
+}));
+
+app.put("/api/admin/enquiries/:id", requireAdmin, wrap(async (req, res) => {
+  const status = str(req.body?.status);
+  if (!store.ENQUIRY_STATUSES.includes(status)) return res.status(400).json({ error: "Unknown status." });
+  const enquiry = await store.setEnquiryStatus(req.params.id, status);
+  if (!enquiry) return res.status(404).json({ error: "Enquiry not found." });
+  res.json({ enquiry });
+}));
+
+app.delete("/api/admin/enquiries/:id", requireAdmin, wrap(async (req, res) => {
+  res.status((await store.deleteEnquiry(req.params.id)) ? 200 : 404).json({ ok: true });
+}));
+
+const ENQ_COLS = ["status", "name", "email", "company", "service", "budget", "message", "createdAt"];
+
+app.get("/api/admin/enquiries.csv", requireAdmin, wrap(async (req, res) => {
+  const rows = await store.listEnquiries();
+  const csv = [ENQ_COLS.join(","), ...rows.map((e) => ENQ_COLS.map((c) => csvCell(e[c])).join(","))].join("\r\n");
+  res.set({ "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="enquiries-${new Date().toISOString().slice(0, 10)}.csv"` });
   res.send("\ufeff" + csv);
 }));
 

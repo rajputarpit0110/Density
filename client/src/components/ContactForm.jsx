@@ -2,21 +2,17 @@ import { useId, useState } from "react";
 import { CircleAlert, CircleCheck, LoaderCircle } from "lucide-react";
 import Button from "./Button";
 import { services } from "../data/services";
-import { CONTACT_FORM_ENDPOINT, siteConfig, isConfigured, mailtoLink } from "../config/site";
+import { siteConfig } from "../config/site";
+import { api, ApiError } from "../lib/api";
 
 const OTHER = "Something else / Not sure";
 
 /**
- * Project enquiry form.
- * Delivery modes (in order):
- *   1. CONTACT_FORM_ENDPOINT set → JSON POST to that endpoint.
- *   2. siteConfig.email set     → opens the visitor's email app with the enquiry pre-filled.
- *   3. Neither                  → form shows that it isn't connected yet (never fakes success).
+ * Project enquiry form. Sends the enquiry to the API (/api/contact), which saves it
+ * for the admin panel. The visitor's email address is required so we can reply.
  */
 export default function ContactForm({ defaultService = "" }) {
   const uid = useId();
-  const endpoint = CONTACT_FORM_ENDPOINT.trim();
-  const mode = endpoint ? "endpoint" : isConfigured(siteConfig.email) ? "email" : "none";
   const initialService = services.find((s) => s.id === defaultService)?.title || "";
   const [status, setStatus] = useState({ state: "idle", message: "" });
   const [errors, setErrors] = useState({});
@@ -43,39 +39,18 @@ export default function ContactForm({ defaultService = "" }) {
       return;
     }
 
-    if (mode === "endpoint") {
-      setStatus({ state: "loading", message: "" });
-      try {
-        const res = await fetch(endpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Accept: "application/json" },
-          body: JSON.stringify({ ...data, website: undefined }),
-        });
-        if (!res.ok) throw new Error(`Request failed (${res.status})`);
-        form.reset();
-        setStatus({ state: "success", message: "Thanks! Your enquiry has been sent. We'll be in touch soon." });
-      } catch {
-        setStatus({ state: "error", message: "Something went wrong while sending. Please try again or use the contact options on this page." });
+    setStatus({ state: "loading", message: "" });
+    try {
+      await api("/contact", { method: "POST", body: { ...data, website: undefined } });
+      form.reset();
+      setStatus({ state: "success", message: "Thanks! Your enquiry has been sent. We'll reply to your email soon." });
+    } catch (err) {
+      if (err instanceof ApiError && Object.keys(err.fields).length) {
+        setErrors(err.fields);
+        form.querySelector(`[name="${Object.keys(err.fields)[0]}"]`)?.focus();
       }
-      return;
+      setStatus({ state: "error", message: err.message || "Something went wrong while sending. Please try again." });
     }
-
-    if (mode === "email") {
-      const body = [
-        `Name: ${data.name}`,
-        `Email: ${data.email}`,
-        data.company && `Company: ${data.company}`,
-        `Service: ${data.service}`,
-        data.budget && `Budget: ${data.budget}`,
-        "",
-        data.message,
-      ].filter((l) => l !== undefined && l !== false && l !== "").join("\n");
-      window.location.href = mailtoLink(`Project enquiry — ${data.service}`, body);
-      setStatus({ state: "success", message: "Your email app should now open with your enquiry ready to send." });
-      return;
-    }
-
-    setStatus({ state: "error", message: "Online enquiries aren't connected yet. Please reach us through the contact options on this page." });
   }
 
   const field = "peer w-full rounded-xl border border-ink/12 bg-white px-4 text-base text-ink placeholder:text-ink/35 transition-colors focus:border-cobalt focus:outline-none focus:ring-4 focus:ring-cobalt/15 aria-[invalid=true]:border-[#d14343]";
@@ -87,9 +62,6 @@ export default function ContactForm({ defaultService = "" }) {
     <form onSubmit={onSubmit} noValidate className="on-light rounded-[2rem] bg-ivory p-6 text-ink sm:p-10" aria-describedby={`${uid}-note`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-display text-xl font-semibold tracking-tight sm:text-3xl">Tell us about your project</h2>
-        {mode === "none" && (
-          <span className="rounded-full bg-paper px-3 py-1 text-xs font-semibold text-graphite">Form integration pending</span>
-        )}
       </div>
       <p id={`${uid}-note`} className="mt-2 text-sm text-graphite">Fields marked * are required.</p>
 
@@ -101,7 +73,7 @@ export default function ContactForm({ defaultService = "" }) {
         </div>
         <div>
           <label htmlFor={`${uid}-email`} className={label}>Email Address *</label>
-          <input id={`${uid}-email`} name="email" type="email" autoComplete="email" className={`${field} h-12`} placeholder="you@example.com" {...a11y("email")} />
+          <input id={`${uid}-email`} name="email" type="email" autoComplete="email" className={`${field} h-12`} placeholder="you@example.com" required {...a11y("email")} />
           {err("email")}
         </div>
         <div>
@@ -145,9 +117,7 @@ export default function ContactForm({ defaultService = "" }) {
 
       <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <p className="max-w-sm text-sm text-graphite">
-          {mode === "endpoint" && "We'll only use your details to respond to this enquiry."}
-          {mode === "email" && "Submitting opens your email app with your enquiry pre-filled."}
-          {mode === "none" && "Online submission will be enabled soon. Meanwhile, please use the contact options on this page."}
+          We'll reply to the email address you enter. Your details are only used to respond to this enquiry.
         </p>
         <Button type="submit" variant="dark" size="lg" disabled={status.state === "loading"} icon={status.state === "loading" ? null : "arrow"}>
           {status.state === "loading" ? <span className="inline-flex items-center gap-2"><LoaderCircle className="size-4 animate-spin" />Sending…</span> : "Send Enquiry"}

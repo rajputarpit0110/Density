@@ -62,6 +62,7 @@ From the repo root, `npm run install:all`, `npm run dev:server` and `npm run dev
 - **Razorpay setup**: Dashboard → API Keys → put `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` in `server/.env` (start with `rzp_test_` keys; switch to live keys after KYC). Recommended: add a webhook to `https://YOUR_API_URL/api/razorpay/webhook` (events `payment.captured`, `order.paid`) and set `RAZORPAY_WEBHOOK_SECRET` — it records payments even if the applicant closes the page right after paying. Razorpay requires Terms, Privacy, Refund and Contact pages on your site; fill in the placeholders in `client/src/pages/Legal.jsx` (especially `/refund-policy`).
 - **Data**: stored in MongoDB (`MONGODB_URI`, one document in the `state` collection), or locally in `DATA_DIR/db.json` (default `server/data`) when it isn't set. On the first start with MongoDB, an existing local file is copied in.
 - **Campus ambassadors** (`/careers/campus-ambassador`): students sign up and get a code instantly. A student using a code gets a discount and the ambassador earns a reward per successful registration (both percentages are set in the admin panel; default 5% each). Website payments with a code are credited automatically; for registrations made elsewhere (e.g. a Google Form), add them in the admin panel under Campus ambassadors → Add registration, and record reward payments there too.
+- **Contact enquiries**: the Contact page form sends enquiries to the API (`POST /api/contact`, email required, rate-limited, honeypot against bots). They're saved with the other data and listed in the admin panel under Enquiries, where you can reply by email, mark them as contacted or closed, delete them or export a CSV.
 - **Domain list**: the internship domains exist in two places — `client/src/data/internships.js` (shown on the site) and `server/internships.js` (used to validate applications). Change both together.
 - **Hosting**: payments need the Node API, so the website alone on a static host isn't enough — deploy both apps as described above. Serve both over HTTPS.
 
@@ -73,7 +74,6 @@ Everything company-specific lives in **`client/src/config/site.js`**. Any value 
 | Setting | What it does |
 | --- | --- |
 | `internshipApplication` | Text shown with the internship fee (what it covers and the note shown with the fee). The fee amount is set in the admin panel. |
-| `CONTACT_FORM_ENDPOINT` | Optional JSON POST endpoint for the enquiry form (Formspree, Getform, your own API…). If empty and `email` is set, the form opens the visitor's email app pre-filled. If neither is set, the form says it isn't connected yet and never fakes success. |
 | `siteConfig.email`, `whatsapp`, `phone`, `location` | Contact details used in the footer, contact page and mobile menu. |
 | `siteConfig.socials` | Social links. Unset ones show as dimmed icons. |
 | `siteConfig.url` | Your domain, used for canonical and `og:url` tags. |

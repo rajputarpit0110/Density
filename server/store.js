@@ -1,6 +1,6 @@
 /**
  * Small data store: internship applications, campus ambassadors, their
- * successful referrals and the rewards paid out to them.
+ * successful referrals and the rewards paid out to them, and contact-form enquiries.
  *
  * All data is kept in memory as one object and saved after every change:
  *  • MONGODB_URI set (production) → saved as one document in MongoDB
@@ -37,6 +37,7 @@ const empty = () => ({
   ambassadors: [],
   referrals: [],
   payouts: [],
+  enquiries: [],
 });
 
 let db = null;
@@ -72,7 +73,7 @@ async function open() {
   const base = empty();
   db = { ...base, ...(stored || {}) };
   db.settings = { ...base.settings, ...db.settings };
-  for (const k of ["applications", "ambassadors", "referrals", "payouts"]) db[k] ||= [];
+  for (const k of ["applications", "ambassadors", "referrals", "payouts", "enquiries"]) db[k] ||= [];
   if (!stored) await persist();
   return db;
 }
@@ -329,6 +330,41 @@ export async function deletePayout(payoutId) {
   const before = d.payouts.length;
   d.payouts = d.payouts.filter((p) => p.id !== payoutId);
   if (d.payouts.length === before) return false;
+  await persist();
+  return true;
+}
+
+/* ── Contact-form enquiries ── */
+
+export const ENQUIRY_STATUSES = ["new", "contacted", "closed"];
+
+export async function createEnquiry(form) {
+  const d = await load();
+  const enquiry = { id: crypto.randomUUID(), ...form, status: "new", createdAt: new Date().toISOString() };
+  d.enquiries.push(enquiry);
+  await persist();
+  return enquiry;
+}
+
+export async function listEnquiries() {
+  return [...(await load()).enquiries].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export async function setEnquiryStatus(id, status) {
+  const d = await load();
+  const enquiry = d.enquiries.find((e) => e.id === id);
+  if (!enquiry) return null;
+  enquiry.status = status;
+  enquiry.updatedAt = new Date().toISOString();
+  await persist();
+  return enquiry;
+}
+
+export async function deleteEnquiry(id) {
+  const d = await load();
+  const before = d.enquiries.length;
+  d.enquiries = d.enquiries.filter((e) => e.id !== id);
+  if (d.enquiries.length === before) return false;
   await persist();
   return true;
 }

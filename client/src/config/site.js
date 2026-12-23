@@ -37,15 +37,6 @@ export const policyDetails = {
   refundTime: "5–7 working days", // money back in the original payment method
 };
 
-/**
- * Optional: endpoint for the contact / project enquiry form.
- * Works with any service that accepts a JSON POST
- * (e.g. Formspree, Getform, Basin, or your own API).
- * Leave as "" to fall back to opening the visitor's email app
- * (if `email` below is configured).
- */
-export const CONTACT_FORM_ENDPOINT = "";
-
 export const siteConfig = {
   name: "Density IT Solutions",
   shortName: "Density",
