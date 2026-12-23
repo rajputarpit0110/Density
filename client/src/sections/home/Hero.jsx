@@ -10,26 +10,32 @@ import { internshipApplication } from "../../config/site";
 import { AMBASSADOR_PATH } from "../../data/ambassador";
 
 const chip =
-  "group inline-flex min-h-11 items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] py-2 pl-2 pr-3.5 text-sm font-medium text-ivory/90 transition-colors hover:border-mint/50 hover:bg-white/[0.07] hover:text-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint";
+  "group inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-sm font-medium text-ivory/90 transition-colors hover:border-mint/50 hover:bg-white/[0.07] hover:text-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint";
 
-function StudentLinks() {
+/** Main calls to action: internships and the campus ambassador programme. */
+function StudentCtas() {
   const ext = internshipApplication.externalFormUrl;
-  const applyProps = ext ? { href: ext, target: "_blank", rel: "noopener noreferrer" } : null;
-  const icon = (Icon) => (
-    <span className="grid size-7 place-items-center rounded-full bg-mint text-ink" aria-hidden="true">
-      <Icon className="size-3.5" />
-    </span>
+  const apply = ext ? { href: ext, external: true } : { to: "/careers/apply" };
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <Button {...apply} size="lg" magnetic>
+        <span className="inline-flex items-center gap-2"><GraduationCap className="size-5" aria-hidden="true" />Apply for an Internship</span>
+      </Button>
+      <Button to={AMBASSADOR_PATH} size="lg" variant="outline">
+        <span className="inline-flex items-center gap-2"><Ticket className="size-5" aria-hidden="true" />Become a Campus Ambassador</span>
+      </Button>
+    </div>
   );
+}
+
+/** Smaller links for businesses looking for our services. */
+function BusinessLinks() {
   const arrow = <ArrowUpRight className="size-3.5 text-mint transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />;
   return (
-    <nav aria-label="For students" className="mt-7 flex flex-wrap items-center gap-x-3 gap-y-2.5">
-      <span className="w-full text-[0.72rem] font-semibold uppercase tracking-[0.18em] text-slate sm:w-auto">For students</span>
-      {applyProps ? (
-        <a {...applyProps} className={chip}>{icon(GraduationCap)}Apply for an internship{arrow}</a>
-      ) : (
-        <Link to="/careers/apply" className={chip}>{icon(GraduationCap)}Apply for an internship{arrow}</Link>
-      )}
-      <Link to={AMBASSADOR_PATH} className={chip}>{icon(Ticket)}Become a campus ambassador{arrow}</Link>
+    <nav aria-label="For businesses" className="mt-7 flex flex-wrap items-center gap-x-3 gap-y-2.5">
+      <span className="w-full text-[0.72rem] font-semibold uppercase tracking-[0.18em] text-slate sm:w-auto">For businesses</span>
+      <Link to="/services" className={chip}>Explore our services{arrow}</Link>
+      <Link to="/contact" className={chip}>Start a project{arrow}</Link>
     </nav>
   );
 }
@@ -75,13 +81,12 @@ export default function Hero() {
             </p>
           </ScrollReveal>
 
-          <ScrollReveal delay={0.7} y={24} className="mt-10 flex flex-wrap items-center gap-3">
-            <Button to="/services" size="lg" magnetic>Explore Our Services</Button>
-            <Button to="/contact" size="lg" variant="outline">Start a Project</Button>
+          <ScrollReveal delay={0.7} y={24} className="mt-10">
+            <StudentCtas />
           </ScrollReveal>
 
           <ScrollReveal delay={0.8} y={20}>
-            <StudentLinks />
+            <BusinessLinks />
           </ScrollReveal>
         </div>
 
